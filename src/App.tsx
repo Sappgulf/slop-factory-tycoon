@@ -1,5 +1,6 @@
 import { ShiftRun } from './components/ShiftRun';
 import { isFloorShiftOpen, setFloorShiftOpen } from './game/shiftEntry';
+import { saveGame } from './game/save';
 import { useEffect, useState } from 'react';
 import { CanvasFX, emitFloatBurst } from './components/CanvasFX';
 import { DailyResults, RunStatus } from './components/DailyShift';
@@ -28,7 +29,7 @@ import { StatsWin } from './components/windows/StatsWin';
 import { TaskMgrWin } from './components/windows/TaskMgrWin';
 import { UpgradesWin } from './components/windows/UpgradesWin';
 import { fmt, fmtMoney, fmtPct } from './game/format';
-import { startGameLoop, useGameStore } from './game/store';
+import { getLiveState, startGameLoop, useGameStore } from './game/store';
 import { WindowId } from './game/types';
 
 export default function App() {
@@ -40,6 +41,7 @@ export default function App() {
   const launchFloorShift = () => {
     setSubwayOpen(false);
     act.toggleStart(false);
+    saveGame(getLiveState());
     setFloorShiftOpen(true);
     setFloorShift(true);
   };
