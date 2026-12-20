@@ -16,12 +16,13 @@
 .meme-formats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
 .meme-formats button{padding:4px 2px;font-size:10px;font-weight:800}
 .meme-formats button[aria-pressed=true]{background:#324f48;color:#fff9d7}
-.meme-card{margin:3px 0 0;padding:0;border:1px solid #243a38;background:#faf1cf;color:#222;font:11px/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+.meme-card{margin:3px 0 0;padding:0;border:1px solid #243a38;background:#faf1cf;color:#222;font:11px/1.35 system-ui,sans-serif;overflow-wrap:anywhere;box-shadow:2px 3px 0 #243a381f}
 .meme-kicker{background:#243a38}.meme-deepfried .meme-kicker{background:#842e43}.meme-loop .meme-kicker{background:#393665}
-.meme-art{display:block;width:100%;max-height:140px;background:#24222a}
-.meme-card figcaption{padding:3px 5px;display:grid;gap:2px}
-.meme-card figcaption b{font:bold 15px/1.1 ui-monospace,Menlo,monospace}
-.meme-card figcaption small{font-size:9px;color:#4b594b}
+.meme-card .meme-art-shell{border-block:1px solid #243a38;background:#dfe8d4}
+.meme-card figcaption{padding:7px 8px;display:grid;gap:5px}
+.meme-card figcaption b{font:bold 15px/1.12 ui-monospace,Menlo,monospace;color:#243a38}
+.meme-card figcaption q{font:12px/1.35 Georgia,serif;color:#34433a}
+.meme-card figcaption small{font:bold 9px/1.25 ui-monospace,Menlo,monospace;letter-spacing:.03em;color:#4b594b}
 .meme-effect{border-left:3px solid #36715b;background:#e0e8cf;padding:4px 6px}
 .meme-print,.meme-share,.meme-action{padding:4px 6px;font-size:11px;font-weight:800}
 .meme-print:not(:disabled),.meme-action:not(:disabled){background:#e7cb60;color:#35251e}
@@ -34,3 +35,5 @@
 }
 
 .meme-share-row{display:flex;flex-wrap:wrap;gap:3px}.meme-share-row .meme-share{flex:1}
+
+@media(max-width:370px){.meme-card .meme-art-shell>svg{max-height:84px;object-fit:contain}.meme-card figcaption{padding:4px 6px;gap:3px}.meme-card figcaption b{font-size:13px}.meme-card figcaption q{font-size:11px}.meme-card figcaption small{font-size:8px}}
