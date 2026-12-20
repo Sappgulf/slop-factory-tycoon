@@ -175,3 +175,14 @@ function runThreeLots(seed: string, overclock: boolean): FloorShiftState {
 }
 
 console.log('✓ Floor shift deterministic, touch-first loop, score, safety and restore suite passed');
+
+// Pulling a switch on the last second must also close the shift before it is saved.
+{
+  let s = newFloorShift('FINAL-SWITCH');
+  for (let i=0;i<9;i++) s=tickFloorShift(s,30);
+  s=tickFloorShift(s,29);
+  s=commandFloorShift(s,{type:'allocatePower',stationId:'press',powered:false});
+  assert.equal(s.elapsedSeconds,300);
+  assert.equal(s.result?.closeReason,'timeout');
+  assert.deepEqual(restoreFloorShift(JSON.parse(JSON.stringify(s))),s);
+}

@@ -319,6 +319,7 @@ export function commandFloorShift(state: FloorShiftState, cmd: FloorShiftCommand
     emit(s, 'info', `${station.label} ${cmd.powered ? 'powered on' : 'powered down'} · 3s. ${s.power.allocated}/${s.power.capacity} circuits in use.`);
     if (s.power.allocated > s.power.capacity) emit(s, 'warning', 'Overclocking the floor is allowed, but breaker risk will build until you shed a station.');
     if (s.power.allocated <= s.power.capacity) s.power.risk = Math.max(0, s.power.risk - 8);
+    finish(s, 'timeout');
     return s;
   }
   if (cmd.type === 'resetBreaker') {
