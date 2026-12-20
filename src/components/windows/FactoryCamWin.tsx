@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GameState } from '../../game/types';
 import { STATIONS, Station, stationRates, MEMOS } from '../../game/strategy';
 import { useGameStore } from '../../game/store';
@@ -12,20 +12,25 @@ const colors=['#f1c46b','#78d8e1','#c1c7f9','#9fe2a7'];
 const labels=['Intake hopper','Copy press','Mod desk','Freight hatch'];
 const tabs=['Floor','Ops','Memos','Market','Exits'] as const;
 type Tab=typeof tabs[number];
-export function FactoryCamWin({s,onClickBoost,requestedTab}:{s:GameState;onClickBoost:()=>{gained:number;isCrit:boolean};requestedTab?:{tab:'Floor'|'Ops';sequence:number}}){
-  const [tab,setTab]=useState<Tab>(requestedTab?.tab??'Floor');
-  useEffect(()=>{if(requestedTab)setTab(requestedTab.tab)},[requestedTab?.sequence]);
+export function FactoryCamWin({s,onClickBoost,requestedTab}:{s:GameState;onClickBoost:()=>{gained:number;isCrit:boolean};requestedTab?:{tab:'Floor'|'Ops'|'Crew';sequence:number}}){
+  const [tab,setTab]=useState<Tab>(requestedTab?.tab==='Ops'?'Ops':'Floor');
+  const body=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!requestedTab)return;
+    setTab(requestedTab.tab==='Ops'?'Ops':'Floor');
+    if(requestedTab.tab==='Crew'&&body.current)body.current.scrollTop=0;
+  },[requestedTab?.sequence]);
   const {direct,chooseEnding}=useGameStore(v=>v.act);
   const q=s.strategy.queue, rates=stationRates(s), max=Math.max(...q), jam=q.indexOf(max);
   const focus=s.strategy.focus, pending=MEMOS.filter((_,i)=>i<=s.era&&!s.strategy.choices[i]).length;
   const ops=s.strategy.operations, flags=operationsFactor(s);
   return <div className="shift-desk"><nav aria-label="Factory desk">{tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}{t==='Memos'&&pending>0&&<em>{pending}</em>}{t==='Ops'&&(flags.incident||flags.poached||ops.order)&&<em aria-label="Needs attention">!</em>}</button>)}</nav>
-  <div className="shift-body">
+  <div className="shift-body" ref={body}>
   {tab==='Floor'?<>
     <div className="shift-status"><span>CAM 01 / DISPATCH</span><b>{max>=2?`${STATIONS[jam].toUpperCase()} BACKLOG`:q.some(n=>n>.05)?'BELTS RUNNING':'WAITING FOR COPY'}</b></div>
     {(flags.incident || flags.bypass || flags.poached || ops.order || ops.pressure>=35) &&
       <button className="ops-strip" onClick={()=>setTab('Ops')}>{flags.incident?'! PRESS OFFLINE':flags.bypass?'! BYPASS ACTIVE':flags.poached?'! SPONSOR POACHED':ops.order?`ORDER · ${Math.min(ops.order.clean,Math.floor(ops.order.delivered+.001))}/${ops.order.clean} · ${Math.max(0,Math.ceil(ops.order.endsAt-s.playTimeSec))}s`:'! PRESS STRESS RISING'} <span>Open Ops →</span></button>}
-    <CrewJobsCard s={s}/>
+    <CrewJobsCard key={requestedTab?.tab==='Crew'?requestedTab.sequence:'crew'} s={s}/>
     <svg viewBox="0 0 320 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`Live assembly line. ${q.map((n,i)=>STATIONS[i]+': '+n.toFixed(1)+' lots').join(', ')}`} className="shift-diagram" shapeRendering="crispEdges">
       <rect width="320" height="100" fill="#172b32"/><path d="M0 18h320M0 84h320" stroke="#36515a"/><path d="M0 77h320" stroke="#93a9a8" strokeWidth="4"/>
       {STATIONS.map((name,i)=>{const x=i*80+3, c=colors[i];const stacks=Math.min(12,Math.ceil(q[i]-.03));return <g key={name} transform={`translate(${x},0)`}>

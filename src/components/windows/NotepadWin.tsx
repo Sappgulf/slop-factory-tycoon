@@ -1,3 +1,4 @@
+import { canSeeCrewJobs, currentCrewJob } from '../../game/crewJobs';
 import { ShiftMemos, RouteLedger } from '../ShiftDesk';
 import { MEMOS, recommendedCrew, STATIONS, type Station } from '../../game/strategy';
 import { headlineReady, POST_PROFILES, postProfile } from '../../game/postPlay';
@@ -23,7 +24,7 @@ export function NotepadWin({
   onSetMode: (m: GameState['contentMode']) => void;
   onBribe: () => void;
   onTriggerEnding: (e: 'vc_exit' | 'unplug' | 'become_bot') => void;
-  onOpenFactory: (tab?: 'Floor'|'Ops') => void;
+  onOpenFactory: (tab?: 'Floor'|'Ops'|'Crew') => void;
   onRouteCrew: (station:Station) => void;
 }) {
   const [lastPost, setLastPost] = useState<{ when:number; queued:number; cash:number }|null>(null);
@@ -47,7 +48,10 @@ export function NotepadWin({
 
   const modes=Object.keys(POST_PROFILES) as (keyof typeof POST_PROFILES)[];
   const activeMode=postProfile(s);
-  const crew=recommendedCrew(s);
+  const activeJob=canSeeCrewJobs(s)?s.strategy.crewJobs.active:null;
+  const leg=activeJob?currentCrewJob(s.strategy.crewJobs).legs[activeJob.step]:null;
+  // A generic backlog shortcut should not silently undo a job assignment.
+  const crew=leg?null:recommendedCrew(s);
   const headline=s.contentMode==='breaking'?(headlineReady(s)?'Live headline: 3× cash now.':`Next headline in ${Math.ceil(s.postPlay.nextHeadlineAt-s.playTimeSec)}s.`):'';
   const jamLabels=['Intake backed up','Press backed up','Review backed up','Freight dock backed up'];
   const mostQueued=Math.max(...s.strategy.queue);
@@ -74,7 +78,7 @@ export function NotepadWin({
       {/* Main Tactile Post Button */}
       <button
         onClick={handlePress}
-        className={`win-btn py-4 px-2 text-center select-none ${
+        className={`win-btn shrink-0 py-4 px-2 text-center select-none ${
           s.shadowbanTimer > 0
             ? 'win-btn-danger'
             : s.panicTimer > 0
@@ -101,6 +105,11 @@ export function NotepadWin({
         </div>
       </button>
 
+      {activeJob&&leg&&<button type="button" onClick={()=>onOpenFactory('Crew')}
+        className="win-btn shrink-0 min-h-[44px] px-2 py-1 text-left text-[11px]">
+        <b>Resume crew job</b><span className="block">Handoff {activeJob.step+1}/2</span>
+        <span className="block">{leg.instruction}</span>
+      </button>}
       {jam && <div className="grid grid-cols-2 gap-1">
         <button type="button" onClick={()=>onOpenFactory(s.strategy.operations.incident?'Ops':'Floor')}
           className="win-btn px-2 py-1 text-left min-h-[44px] text-[11px] bg-[#fff0ba] text-[#382e15]">

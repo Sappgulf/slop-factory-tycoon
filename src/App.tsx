@@ -34,7 +34,7 @@ export default function App() {
   const act = useGameStore((st) => st.act);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 900);
   const [subwayOpen, setSubwayOpen] = useState(false);
-  const [factoryJump,setFactoryJump]=useState<{ tab:'Floor'|'Ops'; sequence:number }>();
+  const [factoryJump,setFactoryJump]=useState<{ tab:'Floor'|'Ops'|'Crew'; sequence:number }>();
 
   const showingDaily = Boolean(s.daily?.result);
   const showingEnding = Boolean(!showingDaily && s.ending && s.activeModal !== 'class_pick');
