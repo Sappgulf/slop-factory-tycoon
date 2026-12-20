@@ -1,3 +1,4 @@
+import './factoryShiftEntry.css';
 import { useState } from 'react';
 import { CLASSES, TIMELINES } from '../game/data/classes';
 import { ClassId, GameState, TimelineId } from '../game/types';
@@ -54,10 +55,19 @@ export function ClassPickModal({
             <DailyDesk saveCode={dailyCode} onPlay={onDaily} onBack={s.daily ? onCancel ?? onLeaveDaily : ()=>setDailyOpen(false)} />
             {s.daily && <button className="win-btn min-h-[44px]" onClick={onLeaveDaily}>Save &amp; return to career</button>}
           </> : <>
-          <button className="win-btn win-btn-gold min-h-[52px] py-2 px-3 text-left" onClick={onFloorShift}>
-            <b className="block text-[13px]">Play Factory Shift</b>
-            <span className="block text-[10px]">5-minute floor challenge · route power and beat the delivery clock · separate save</span>
+          <button className="floor-shift-launch" aria-label="Play Factory Shift" onClick={onFloorShift}>
+            <svg viewBox="0 0 98 58" aria-hidden="true" shapeRendering="crispEdges">
+              <rect width="98" height="58" fill="#20483e"/>
+              <path d="M8 44h82v7H8zM10 48h78M20 51v5m27-5v5m27-5v5" fill="#c6d5a0" stroke="#c6d5a0"/>
+              <path d="M11 38V17l15-8 14 8v21zM57 38V13h29v25z" fill="#edc876" stroke="#132b28" strokeWidth="2"/>
+              <path d="M15 28h8v10h-8zm13 0h8v10h-8zm34-9h18v5H62zm0 10h18v4H62z" fill="#875a40"/>
+              <path d="M43 15h11m-5-5 5 5-5 5M41 30h12v12H41z" fill="#9ed1aa" stroke="#111d1e" strokeWidth="2"/>
+              <path d="M45 33h4v7h-4" stroke="#46a582" strokeWidth="2"/>
+            </svg>
+            <span><small>QUICK PLAY / 5 MINUTES</small><b>Play Factory Shift</b><span>Route power. Move real batches. Beat the delivery clock.</span></span>
+            <strong aria-hidden="true">▶</strong>
           </button>
+          <p className="floor-shift-launch-note">Separate from your career and Cursed Shift saves.</p>
           <button className="win-btn min-h-[44px] font-bold" onClick={()=>setDailyOpen(true)}>
             Cursed Shift of the Day <span className="font-normal">· separate from your career</span>
           </button>
