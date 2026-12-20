@@ -109,7 +109,7 @@ export function ShiftRun({onExit}: {onExit: () => void}) {
     blockedStorage.current = checkpoint.issue === 'unavailable';
     setWritable(!blockedStorage.current);
   };
-  return <main className="floor-shift-shell" aria-label="Factory Shift" data-testid="floor-run">
+  return <section className="floor-shift-shell" aria-label="Factory Shift" data-testid="floor-run">
     <div className="floor-board-region" inert={cover !== null}>
       <FloorShiftBoard state={state} dispatch={dispatch} onExit={leave} onRestart={() => setGuard('replay')}
         onPause={() => { persist(); if (!guard.current) setGuard('break'); }} />
@@ -136,5 +136,5 @@ export function ShiftRun({onExit}: {onExit: () => void}) {
       <p>This browser can’t save right now. Stay here to keep playing, or leave without keeping your latest progress.</p>
       <button onClick={() => setGuard(null)}>Stay on the floor</button><button onClick={onExit}>Exit without saving</button>
     </FloorNotice>}
-  </main>;
+  </section>;
 }
