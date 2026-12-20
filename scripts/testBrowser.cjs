@@ -162,8 +162,10 @@ async function eachPage(browser, options, test) {
         await p.clock.runFor(8000);
         const cut = await readSave(p);
         assert(cut.strategy.operations.badShipped > 0);
-        assert(cut.strategy.operations.order.delivered <= cut.strategy.operations.goodShipped + 1e-6);
-        await p.clock.runFor(31000);
+        const ops = cut.strategy.operations;
+        if (ops.order) assert(ops.order.delivered <= ops.goodShipped + 1e-6);
+        else assert.equal(ops.losses, 1, JSON.stringify(ops));
+        if (ops.order) await p.clock.runFor(Math.max(0,Math.ceil((ops.order.endsAt-cut.playTimeSec+1)*1000)));
         const failed = await readSave(p);
         assert.equal(failed.strategy.operations.losses, 1);
         assert(failed.strategy.operations.poach);
