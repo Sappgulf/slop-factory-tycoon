@@ -1,3 +1,4 @@
+import './botQuoteSuite';
 import './pipelinePreviewSuite';
 import './upgradePreviewSuite';
 import './nothingDeskSuite';

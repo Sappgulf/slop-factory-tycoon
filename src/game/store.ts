@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { setMuted, sfxClick, sfxCrit } from './audio';
 import { dailyPlan } from './challenges';
 import {
+  type BotOrder,
   acquirePlatform,
   answerCaptcha,
   bribeMods,
@@ -62,7 +63,7 @@ type Store = {
     clickPost: () => { gained: number; isCrit: boolean; emDashes: number; freightQueued: number; cashEarned: number };
     setMode: (mode: GameState['contentMode']) => void;
     setBuyMode: (m: 1 | 10 | 'max') => void;
-    buyGen: (id: string) => void;
+    buyGen: (id: string, order?:BotOrder) => boolean;
     buyUpg: (id: string) => void;
     pirate: () => void;
     acquire: (id: string, mode: 'gutted' | 'enshittified') => void;
@@ -181,9 +182,11 @@ export const useGameStore = create<Store>((set) => {
         liveState.buyMode = m;
         flush();
       },
-      buyGen: (id) => {
-        buyGenerator(liveState, id);
+      buyGen: (id,order) => {
+        if(!buyGenerator(liveState,id,order))return false;
+        saveGame(liveState);
         flush();
+        return true;
       },
       buyUpg: (id) => {
         buyUpgrade(liveState, id);

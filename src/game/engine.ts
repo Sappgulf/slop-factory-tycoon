@@ -345,6 +345,10 @@ export function computeDirFromWeight(state: GameState): number {
   return Math.min(99.99, Math.max(0, base + bonus));
 }
 
+function billedCompute(s:GameState,rawLoad:number,pressDraw:number){
+  return (hasRelic(s,'ghost_kitchen')?Math.round(rawLoad*.75):rawLoad)+pressDraw;
+}
+
 export function recomputeDerived(state: GameState, projection = false) {
   const policy = strategyFactors(state);
   const floor = operationsFactor(state);
@@ -393,13 +397,10 @@ export function recomputeDerived(state: GameState, projection = false) {
     state.factionShares[f.id] = totalBotWeight > 0 ? (factionCounts[f.id] / totalBotWeight) * 100 : 0;
   }
 
-  if (hasRelic(state, 'ghost_kitchen')) {
-    computeUsed = Math.round(computeUsed * 0.75);
-  }
   computeCap += policy.cap;
   if (state.daily) computeCap = DAILY_COMPUTE;
   state.computeCap = computeCap;
-  computeUsed += floor.draw;
+  computeUsed = billedCompute(state,computeUsed,floor.draw);
   state.computeUsed = computeUsed;
   state.throttled = computeUsed > computeCap;
 
@@ -1010,22 +1011,50 @@ export function compareGenerator(state:GameState, id:string, count:number){
     throttled:projected.throttled };
 }
 
-export function buyGenerator(state: GameState, genId: string): boolean {
-  const def = GENERATORS.find((g) => g.id === genId);
-  if (!def || state.daily?.result || (state.daily && def.isComputeInfra)) return false;
-  const owned = state.generators[genId] || 0;
-  const costMult = getGenCostMult(state, def.isComputeInfra);
-  const count =
-    state.buyMode === 'max'
-      ? Math.max(1, getMaxAffordable(def, owned, state.slop, costMult))
-      : state.buyMode;
-  const totalCost = count === 1 ? getGenCost(def, owned, costMult) : getBulkCost(def, owned, count, costMult);
-  if (state.slop < totalCost) {
+export type BotOrder={mode:'selected'|'fit';count:number;cost:number};
+
+export function botPurchaseContext(s:GameState){
+  return {
+    raw:GENERATORS.reduce((load,g)=>load+g.computeUse*(s.generators[g.id]||0),0),
+    pressDraw:operationsFactor(s).draw,
+  };
+}
+
+export function botPurchaseQuote(s:GameState,id:string,mode:BotOrder['mode']='selected',context=botPurchaseContext(s)){
+  const def=GENERATORS.find(g=>g.id===id);
+  if(!def)return null;
+  const owned=s.generators[id]||0;
+  const multiplier=getGenCostMult(s,def.isComputeInfra);
+  const affordable=getMaxAffordable(def,owned,s.slop,multiplier,s.buyMode==='max'?100:s.buyMode);
+  const selected=s.buyMode==='max'?affordable:s.buyMode;
+  const load=(count:number)=>{
+    const used=billedCompute(s,context.raw+def.computeUse*count,context.pressDraw);
+    const cap=s.computeCap+(s.daily?0:def.computeCap*count);
+    return {used,cap,throttled:used>cap};
+  };
+  let fit=Math.min(selected,affordable);
+  while(fit>0&&load(fit).throttled)fit--;
+  const count=mode==='fit'?fit:selected;
+  const cost=getBulkCost(def,owned,count,multiplier);
+  const nextCost=getGenCost(def,owned,multiplier);
+  const blocked=def.era>s.era+1?'Not available in this era.':
+    s.ending||s.needsClassPick||s.daily?.result?'Hiring is closed for this run.':
+    s.daily&&def.isComputeInfra?'The Daily shift has one fixed socket.':
+    !count?mode==='fit'&&affordable?'No affordable hire fits the current compute cap.':'Need more Slop.':
+    cost>s.slop?'Need more Slop.':null;
+  return {mode,count,cost,nextCost,fit,blocked,...load(count)};
+}
+
+export function buyGenerator(state: GameState, genId: string, order?:BotOrder): boolean {
+  const def=GENERATORS.find(g=>g.id===genId);
+  if(!def)return false;
+  const quote=botPurchaseQuote(state,genId,order?.mode);
+  if(!quote||quote.blocked||(order&&(order.count!==quote.count||order.cost!==quote.cost))){
     sfxError();
     return false;
   }
-  state.slop -= totalCost;
-  state.generators[genId] = owned + count;
+  state.slop-=quote.cost;
+  state.generators[genId]=(state.generators[genId]||0)+quote.count;
   if (genId === 'intern') unlockAchievement(state, 'first_intern');
   if(!def.isComputeInfra&&!state.postPlay.firstHireShown){
     state.postPlay.firstHireShown=true;

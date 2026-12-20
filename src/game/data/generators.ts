@@ -276,10 +276,10 @@ export function getBulkCost(def: GeneratorDef, owned: number, count: number, cos
   return total;
 }
 
-export function getMaxAffordable(def: GeneratorDef, owned: number, slop: number, costMult = 1): number {
+export function getMaxAffordable(def: GeneratorDef, owned: number, slop: number, costMult = 1, limit = 100): number {
   let count = 0;
   let total = 0;
-  while (count < 100) {
+  while (count < Math.min(100,limit)) {
     const next = getGenCost(def, owned + count, costMult);
     if (total + next > slop) break;
     total += next;

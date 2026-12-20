@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BOT_JOBS } from '../../game/postPlay';
-import { GENERATORS, getBulkCost, getGenCost, getMaxAffordable } from '../../game/data/generators';
-import { compareGenerator, getGenCostMult } from '../../game/engine';
+import { GENERATORS } from '../../game/data/generators';
+import { botPurchaseContext, botPurchaseQuote, compareGenerator, type BotOrder } from '../../game/engine';
 import { fmt, fmtEta, fmtMoney } from '../../game/format';
 import { GameState } from '../../game/types';
 import { RetroIcon } from '../RetroIcons';
@@ -12,10 +12,16 @@ export function BotsWin({
   onBuyMode,
 }: {
   s: GameState;
-  onBuy: (id: string) => void;
+  onBuy: (id: string, order?:BotOrder) => boolean;
   onBuyMode: (m: 1 | 10 | 'max') => void;
 }) {
   const [comparison,setComparison]=useState<string|null>(null);
+  const [notice,setNotice]=useState('');
+  const context=botPurchaseContext(s);
+  function order(id:string,quote:BotOrder){
+    if(onBuy(id,quote))setNotice('');
+    else setNotice('That quote changed before buying. Check the new price or quantity and try again.');
+  }
   const visible = GENERATORS.filter((g) => g.era <= s.era + 1);
   const pct = Math.min(100, (s.computeUsed / Math.max(1, s.computeCap)) * 100);
 
@@ -53,7 +59,8 @@ export function BotsWin({
           {([1, 10, 'max'] as const).map((m) => (
             <button
               key={String(m)}
-              onClick={() => onBuyMode(m)}
+              onClick={() => {setNotice('');onBuyMode(m)}}
+              aria-pressed={s.buyMode===m}
               className={`win-btn px-2 py-0.5 text-[10px] ${
                 s.buyMode === m ? 'bg-[#000080] text-white' : ''
               }`}
@@ -64,23 +71,24 @@ export function BotsWin({
         </div>
       </div>
 
+      {notice&&<p className="win-inset bg-[#fff3c9] p-1 text-[10px]" role="status">{notice}</p>}
       {/* Generator List */}
       <div className="flex-1 min-h-0 win-inset bg-white p-1 win-scroll flex flex-col gap-1">
-        {visible.map((g) => {
-          const owned = s.generators[g.id] || 0;
-          const costMult = getGenCostMult(s, g.isComputeInfra);
-          const count =
-            s.buyMode === 'max' ? Math.max(1, getMaxAffordable(g, owned, s.slop, costMult)) : s.buyMode;
-          const cost = count === 1 ? getGenCost(g, owned, costMult) : getBulkCost(g, owned, count, costMult);
-          const canAfford = s.slop >= cost;
-          const lockedSocket = !!s.daily && !!g.isComputeInfra;
+        {visible.map((g)=>{
+          const owned=s.generators[g.id]||0;
+          const quote=botPurchaseQuote(s,g.id,'selected',context)!;
+          const {count,cost,blocked}=quote;
+          const lockedSocket=!!s.daily&&!!g.isComputeInfra;
+          const overload=count>0&&quote.throttled&&g.computeUse>0;
+          const fit=overload&&quote.fit>0&&quote.fit<count
+            ?botPurchaseQuote(s,g.id,'fit',context):null;
           const job=BOT_JOBS[g.id];
-          const compare=comparison===g.id?compareGenerator(s,g.id,count):null;
+          const compare=comparison===g.id&&count>0&&!lockedSocket?compareGenerator(s,g.id,count):null;
 
           return (
             <div
-              key={g.id}
-              className={`border p-1.5 flex gap-1.5 items-center ${
+              key={g.id} role="group" aria-label={g.name}
+              className={`border p-1.5 flex gap-1.5 items-start shrink-0 ${
                 g.isComputeInfra ? 'bg-[#eff6ff] border-[#60a5fa]' : 'bg-[#f8fafc] border-[#94a3b8]'
               }`}
             >
@@ -89,7 +97,7 @@ export function BotsWin({
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="font-bold text-[10px] truncate">{g.name}</span>
+                  <span className="font-bold text-[10px] break-words">{g.name}</span>
                   <span className="win-mono text-[9px] bg-[#000080] text-white px-1 shrink-0">
                     x{owned}
                   </span>
@@ -102,20 +110,29 @@ export function BotsWin({
                   {g.computeCap > 0 && <span className="text-[#0369a1]">+{g.computeCap} FLOPs</span>}
                   {g.computeUse > 0 && <span className="text-[#b45309]">-{g.computeUse} FLOPs</span>}
                 </div>
-                <button type="button" onClick={()=>setComparison(compare?null:g.id)} aria-expanded={!!compare}
-                  className="win-btn max-[899px]:min-h-[38px] mt-1 px-2 py-1 text-[10px]">Compare {g.name}</button>
+                {overload&&<p className="text-[10px] font-bold text-[#872d16] mt-1">
+                  {s.throttled?'Remains throttled':'Would throttle'} · {fmt(quote.used)}/{fmt(quote.cap)} FLOPs
+                </p>}
+                {overload&&!fit&&<p className="text-[10px]">Add compute before hiring more without throttling.</p>}
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {count>0&&!lockedSocket&&<button type="button" onClick={()=>setComparison(compare?null:g.id)} aria-expanded={!!compare}
+                    className="win-btn shop-action px-2 py-1 text-[10px]">Compare {g.name}</button>}
+                  {fit&&!fit.blocked&&<button type="button" className="win-btn shop-action px-2 py-1 text-[10px]"
+                    onClick={()=>order(g.id,fit)}>Buy {fit.count} that fit · {fmt(fit.cost)} Slop</button>}
+                </div>
                 {compare && <div className="bg-[#f8efc4] border border-[#b79a54] p-1.5 mt-1 text-[10px]" aria-label={`Purchase preview for ${g.name}`}>
                   <b>After buying {count}:</b> {compare.slopPerSec>=0?'+':''}{fmt(compare.slopPerSec)} Slop/s · {compare.mrrPerSec>=0?'+':''}{fmtMoney(compare.mrrPerSec)}/s.
                   <div>Compute {fmt(compare.used)}/{fmt(compare.cap)}{compare.throttled?' · Output throttled':''}. Nothing bought.</div>
                 </div>}
               </div>
               <button
-                onClick={() => onBuy(g.id)}
-                disabled={!canAfford || lockedSocket}
-                className="win-btn px-2 py-1 text-[9px] shrink-0 flex flex-col items-center leading-tight min-w-[66px]"
+                onClick={()=>order(g.id,quote)}
+                disabled={!!blocked}
+                title={blocked??undefined}
+                className="win-btn shop-action px-2 py-1 text-[9px] shrink-0 flex flex-col items-center leading-tight min-w-[66px]"
               >
-                <span>{lockedSocket ? 'ONE SOCKET' : `BUY ${count > 1 ? `${count}x` : '+1'}`}</span>
-                <span className="win-mono">{fmt(cost)}</span>
+                <span>{lockedSocket?'ONE SOCKET':count===0?'NEED SLOP':`BUY ${count>1?`${count}x`:'+1'}`}</span>
+                <span className="win-mono">{fmt(count?cost:quote.nextCost)}</span>
               </button>
             </div>
           );
