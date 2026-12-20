@@ -48,7 +48,7 @@ const read=p=>p.evaluate(k=>{dispatchEvent(new Event('beforeunload'));return JSO
    await btn(p,'FEED').click();
    const egg=(n)=>p.locator('[data-feed-post^="egg_tape_'+n+'"]');
    await egg(0).getByRole('button',{name:/Fact-check/}).click();
-   await egg(1).getByText(/completed a full week of stealth/).waitFor();
+   await egg(1).getByText(/full week of stealth/).waitFor();
    assert.deepEqual((await read(p)).memeDesk.eggTape,['fact']);
    await p.reload();
    await btn(p,'FEED').click();
