@@ -6,17 +6,25 @@
 - **8 Mutating OS Eras (`0% → 99.99%`):** Win95 teal → Win98 → Bliss-parody XP → Adware Hell → Bloomberg-98 → Corrupt OS → CRT Mirror → Dead Internet Singularity.
 - **Draggable & Resizable `.EXE` Windows** on desktop / **Pocket-PC taskbar shell** on mobile:
   - `NOTEPAD_POST.TXT` — main `GENERATE SLOP` core (`Spacebar` supported!), combos, modes, Compute/Heat/Coherence meters
-  - `FACTORY_CAM.EXE` — live animated `<canvas>` mini-factory (conveyor belt, `AI SLOP SHREDDER`, boiling `GPU LAKE`, bobbing bot workers)
+  - `FACTORY_CAM.EXE` — playable dispatch desk with four real buffers: Ingest → Generate → Moderate → Ship. Move the spare crew to a bottleneck to ship more freight.
   - `SLOP_FORUMS.EXE` — delayed bot-on-bot reply chains, `AMPLIFY`/`RATIO`/`FACT`/`PIN`, `REAL HUMAN DETECTED!` raids, Era 6 fourth-wall roasts
   - `DOWNLOAD_BOTS.EXE` — 5 eras of bots & Compute infrastructure (`1x`/`10x`/`MAX`)
   - `PIPELINE_AMP.DLL` — Ingest / Winamp Flavor Equalizer / Amplifiers / Outlets + rotating Discourse Weather
-  - `TASK_MGR.EXE` — 5 autonomous bot factions with live feed wars & Era 5 Bot Mutiny
+  - `TASK_MGR.EXE` — 5 rival factions, contested Feed/Sponsors/Compute leases, and Era 5 Bot Mutiny
   - `NOTHING.EXE` — glowing ECG oscilloscope, prediction market, Controlled Panic button, Chud Oracle streak
   - `NETSCAPE_GRAVEYARD.HTML` — acquire 8 dead platforms (*Gut* vs *Enshittify*)
   - `ENCARTA_SLOP.CHM`, `AIM_SLOP.EXE`, `MRR_PAINT.BMP`, `STATS_WRAPPED.EXE`, `CAP_TABLE.XLS`
 - **Replayability:** 5 Founder Classes, 5 Alternate Timelines (with custom skins & seeded runs), **24 Balatro-style foil Relic Drafts**, 4-branch prestige perk tree, **40 achievements**, **3 endings**, and copyable **Slop Wrapped** share card.
 - **Extra Chaos:** *Sloppy* the sweating goblin-paperclip mascot (desktop + mobile mini bar), marching taskbar protest bots, Era 3+ Adware spam popups, playable `SUBWAY_FOCUS.EXE` 3-lane runner, `VC_PITCH_BINGO.EXE`, BSOD Shadowban Apology QTE, Spot the Human Captcha, procedural Web Audio + optional Ambient CRT hum, and haptic mobile bursts.
 - **Hotkeys:** `Space` Post Slop · `1`–`4` Content Mode · `O` Overclock · `T` Tile Windows · `M` Mute.
+
+## Run the floor
+1. Boot and open **Shift memo** in Notepad. Pick discounted bots, faster belts, or stronger manual posts. Each era adds one permanent decision for the current run.
+2. Open **Factory Cam** (on phones: **SLOP → FACTORY_CAM.EXE**). Watch where crates pile up. Boost that station, or split the crew evenly to avoid creating the next bottleneck.
+3. Compare a relic's live forecast before installing it. At Era 3, the Market opens one temporary rival lease at a time.
+4. Check **Exits** to plan a run around booked revenue, real readers, or machine shipments. Existing saves keep their original exit gates; new founders use the new targets.
+
+Autosave keeps a previous working checkpoint alongside the active save. **Settings & Save** can export a portable copy.
 
 ## Local Development
 ```bash
@@ -29,7 +37,6 @@ npm run dev
 npm run build         # Standard Vite bundle -> dist/
 npm run build:single  # Standalone portable HTML -> dist-single/index.html
 ```
-
 
 ### Browser regressions
 
