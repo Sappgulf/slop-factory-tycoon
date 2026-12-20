@@ -153,7 +153,7 @@ export function NotepadWin({
           color={s.throttled ? '#dc2626' : '#0284c7'}
           warn={s.throttled ? 'THROTTLED!' : undefined}
         />
-        {s.era >= 3 && (
+        {(s.era >= 3 || (s.contentMode==='rage' && s.heat>0)) && (
           <div className="flex items-end gap-1">
             <div className="flex-1">
               <Meter
@@ -162,14 +162,14 @@ export function NotepadWin({
                 color={s.heat > 75 ? '#dc2626' : '#d97706'}
               />
             </div>
-            <button
+            {s.era >= 3 && <button
               onClick={onBribe}
               disabled={s.cred < 25}
               className="win-btn px-1.5 py-0.5 text-[9px] shrink-0"
               title="Spend 25 Credibility to bribe Mods (-35% Heat)"
             >
               BRIBE (25)
-            </button>
+            </button>}
           </div>
         )}
         {s.era >= 2 && (
