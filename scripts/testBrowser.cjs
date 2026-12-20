@@ -190,9 +190,14 @@ async function eachPage(browser, options, test) {
           assert.equal(fresh.meta.totalExits, 2);
           assert.equal(fresh.meta.exitEquity, 7);
           assert.deepEqual(fresh.meta.endingsSeen, [ending]);
+          assert.equal(fresh.inheritance.kind, ending);
+          await p.getByLabel('Inherited consequences').waitFor();
+          if (ending === 'vc_exit') assert(fresh.mrr >= 1500 && fresh.inheritance.board === 'pending');
+          if (ending === 'unplug') assert(fresh.strategy.readers >= 20 && fresh.cred >= 25);
+          if (ending === 'become_bot') assert.equal(fresh.generators.wrapper, 1);
           await p.reload();
           assert.equal((await readSave(p)).ending, null);
-          console.log(engine.name(), ending, 'restart, cancel, legacy equity and reload OK');
+          console.log(engine.name(), ending, 'restart, cancel, inherited perks and reload OK');
         });
       }
       if (mobile) for (const viewport of [{ width: 844, height: 390 }, { width: 320, height: 568 }]) {

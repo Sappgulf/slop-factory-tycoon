@@ -1,5 +1,8 @@
 const { chromium, webkit } = require('playwright');
 const { strict: assert } = require('node:assert');
+const { mkdirSync } = require('node:fs');
+const out = process.env.SLOP_SCREENSHOTS;
+if (out) mkdirSync(out, { recursive: true });
 const url = process.env.SLOP_URL || 'http://127.0.0.1:9084/';
 const careerKey = 'slop_factory_tycoon_v1';
 const dailyKey = careerKey + '_daily';
@@ -62,7 +65,15 @@ async function suite(engine,mobile) {
     assert.match(text,/3:00/);
     await receipt.getByRole('button',{name:'Copy shift receipt'}).click();
     assert.equal(await page.evaluate(()=>window.lastCopied),text);
-    await receipt.getByRole('button',{name:'Return to career'}).click();
+    if (out) await page.screenshot({path:out+'/'+engine.name()+'-daily-receipt.png'});
+    await receipt.getByRole('button',{name:'Replay same code'}).click();
+    await page.getByLabel('Cursed shift progress').waitFor();
+    const replay = await flush(page,dailyKey);
+    assert.equal(replay.daily.code,'CURSE-2026-12-19');
+    assert.equal(replay.daily.result,null);
+    assert.equal(replay.clicks,0);
+    assert(replay.playTimeSec<5);
+    await button(page,'Save & return to career').click();
     const resumed=await flush(page,careerKey);
     assert.equal(resumed.clicks,1);
     assert.equal(resumed.seed,regular.seed);
