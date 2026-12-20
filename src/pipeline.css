@@ -1,0 +1,11 @@
+.pipe-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:4px;flex:none}
+.pipeline-launch{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pipeline-launch small{font-size:10px}
+.pipe-action{padding:4px 6px;font-size:10px}
+.pipe-choices .pipe-action[aria-pressed=true],.pipe-presets .pipe-action[aria-pressed=true]{background:#145076;color:#fff}
+.pipe-bench{background:#f4efcb;color:#1e343b;border:1px solid #738477;padding:6px;display:grid;gap:5px;font:11px/1.35 system-ui,sans-serif}
+.pipe-bench header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;padding-bottom:4px;border-bottom:1px solid #738477;font:700 10px ui-monospace,monospace}
+.pipe-presets{display:flex;flex-wrap:wrap;gap:4px}.pipe-presets button{flex:1 1 min(92px,100%)}
+.pipe-rates{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:7px;row-gap:2px}
+.pipe-rates dd{text-align:right;font:10px ui-monospace,monospace}
+@media(max-width:899px){.win-btn.pipe-action{min-height:44px}}

@@ -137,7 +137,7 @@ export default function App() {
       case 'upgrades':
         return <UpgradesWin s={s} onBuy={act.buyUpg} onPirate={act.pirate} />;
       case 'pipeline':
-        return <PipelineWin s={s} onPipe={act.pipe} />;
+        return <PipelineWin key={`${s.startedAt}:${s.seed}:${s.daily?.code??'career'}`} s={s} onPipe={act.pipe} />;
       case 'task_mgr':
         return <TaskMgrWin s={s} />;
       case 'nothing':

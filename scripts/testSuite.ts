@@ -1,3 +1,4 @@
+import './pipelinePreviewSuite';
 import './upgradePreviewSuite';
 import './nothingDeskSuite';
 import './crewJobsSuite';

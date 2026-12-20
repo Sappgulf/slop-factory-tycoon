@@ -1,3 +1,4 @@
+import { readerCreditFactor } from './pipeline';
 import { creditCrewWork, issueCrewJob, readCrewJobs, type CrewCommand, type CrewJobs } from './crewJobs';
 import { housePost } from './postPlay';
 import { fmtMoney } from './format';
@@ -188,7 +189,7 @@ export function stepFloor(s:GameState,dt:number):void{
           `The first crate cleared the dock. ${fmtMoney(s.postPlay.firstFreightCash)} booked after freight. There is now dangerous precedent for making money here.`);
       }
     }
-    d.readers+=human*(clean/n)*(s.outlet==='sell_data'?.3:1)*f.readers;
+    d.readers+=human*(clean/n)*readerCreditFactor(s.outlet)*f.readers;
     d.machineLots+=machine*(clean/n)*f.machine;
     if(dirty>0)s.heat=Math.min(100,s.heat+dirty*.65);
     bookShipment(s,clean,dirty);

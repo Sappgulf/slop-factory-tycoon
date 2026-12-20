@@ -1,28 +1,43 @@
-import { FlavorMix, GameState, IngestSource, MonetizeOutlet } from '../../game/types';
+import { useState } from 'react';
+import { projectPipeline } from '../../game/engine';
+import { AMPS, INGESTS, OUTLETS, PIPE_PRESETS, ampAvailable, mergeTuning, readTuning, tuningChanges, validTuning, type PipelineTuning, type PipelineUpdate } from '../../game/pipeline';
+import type { FlavorMix, GameState } from '../../game/types';
+import '../../pipeline.css';
+
+const rates=[
+  ['slop','Slop / second'],['cash','Cash / second'],['heat','Heat / second'],
+  ['cred','Cred / second'],['coherence','Coherence / second'],['readerCredit','Human freight reader credit'],
+] as const;
+const smallRate=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+const largeRate=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+function reading(n:number,key:typeof rates[number][0]){
+  const unit=key==='readerCredit'?'%':'';
+  const formatted=(Math.abs(n)<1000?smallRate:largeRate).format(Math.abs(n)<.005?0:n);
+  return (key==='cash'?'$':'')+formatted+unit;
+}
 
 export function PipelineWin({
   s,
   onPipe,
 }: {
   s: GameState;
-  onPipe: (u: { ingest?: IngestSource; outlet?: MonetizeOutlet; mix?: Partial<FlavorMix>; amp?: keyof GameState['amps'] }) => void;
+  onPipe: (u:PipelineUpdate,saveNow?:boolean)=>boolean;
 }) {
-  const ingests: { id: IngestSource; label: string; tag: string }[] = [
-    { id: 'humans', label: 'Real Humans', tag: 'Coherent' },
-    { id: 'reddit2016', label: '2016 Reddit', tag: 'Balanced' },
-    { id: 'scrape', label: 'Competitors', tag: '+Heat' },
-    { id: 'bot_loop', label: 'Bot Loop', tag: '1.65x / Drain' },
-    { id: 'discourse', label: 'Live Wire', tag: 'Volatile' },
-  ];
-
-  const outlets: { id: MonetizeOutlet; label: string; tag: string }[] = [
-    { id: 'adsense', label: 'Adsense', tag: 'Safe' },
-    { id: 'affiliate', label: 'Affiliates', tag: '1.35x' },
-    { id: 'pdf997', label: '$997 PDFs', tag: '1.9x +Heat' },
-    { id: 'crypto_casino', label: 'Crypto Ads', tag: '2.6x -Cred' },
-    { id: 'sell_data', label: 'Sell to Labs', tag: 'Collapse+' },
-  ];
-
+  const [draft,setDraft]=useState<PipelineTuning|null>(null);
+  const [selectedPreset,setSelectedPreset]=useState<string|null>(null);
+  const [notice,setNotice]=useState('');
+  const tuning=draft??s;
+  const patch=draft?tuningChanges(s,draft):null;
+  const changed=!!patch&&Object.keys(patch).length>0;
+  const valid=!!patch&&validTuning(s,patch);
+  const preview=patch?projectPipeline(s,patch):null;
+  const edit=(next:PipelineUpdate,saveNow=true)=>{
+    if(draft){
+      setDraft(old=>old?mergeTuning(old,next):old);
+      setSelectedPreset(null);
+    }else onPipe(next,saveNow);
+  };
+  const endBench=(status:string)=>{setDraft(null);setSelectedPreset(null);setNotice(status);};
   const flavors: { key: keyof FlavorMix; label: string; color: string }[] = [
     { key: 'rage', label: 'Rage', color: '#dc2626' },
     { key: 'grindset', label: 'Grindset', color: '#d97706' },
@@ -47,19 +62,47 @@ export function PipelineWin({
         </div>
       </div>
 
+      <div className="pipeline-launch">
+        {!draft&&<button type="button" className="win-btn pipe-action" onClick={()=>{setNotice('');setDraft(readTuning(s));}}>Bench test</button>}
+        {notice&&<small role="status">{notice}</small>}
+      </div>
+      {draft&&preview&&<section className="pipe-bench" aria-label="Pipeline bench test">
+        <header><strong>PIPELINE BENCH</strong><span>Live factory unchanged</span></header>
+        <p>Try a preset or use the controls below. Nothing changes until you apply it.</p>
+        <div className="pipe-presets">
+          {PIPE_PRESETS.map(x=><button type="button" key={x.id} className="win-btn pipe-action" aria-pressed={selectedPreset===x.id}
+            onClick={()=>{setDraft(old=>old?mergeTuning(old,x.tuning):old);setSelectedPreset(x.id);}}>
+            {x.name}
+          </button>)}
+        </div>
+        {selectedPreset&&<p>{PIPE_PRESETS.find(x=>x.id===selectedPreset)?.summary} Keeps your current amplifiers.</p>}
+        <dl className="pipe-rates">
+          {rates.map(([k,label])=>{
+            const before=preview.before[k],after=preview.after[k];
+            return <div className="contents" key={k}><dt>{label}</dt>
+              <dd>{reading(before,k)} → {reading(after,k)}</dd></div>;
+          })}
+        </dl>
+        <div className="pipe-presets">
+          <button type="button" className="win-btn win-btn-ok pipe-action" disabled={!changed||!valid}
+            onClick={()=>{if(patch&&onPipe(patch,true))endBench('Tuning applied and saved.');else endBench('Could not apply tuning. Nothing changed.');}}>Apply tuning</button>
+          <button type="button" className="win-btn pipe-action" onClick={()=>endBench('Draft discarded. Live tuning unchanged.')}>Discard tuning</button>
+        </div>
+      </section>}
       {/* Stage 1: Ingest */}
       <div className="text-[9px] font-black text-[#facc15]">1. INGEST SOURCE</div>
-      <div className="grid grid-cols-5 gap-1">
-        {ingests.map((i) => (
+      <div className="pipe-choices">
+        {INGESTS.map((i) => (
           <button
             key={i.id}
-            onClick={() => onPipe({ ingest: i.id })}
-            className={`win-btn py-1 px-0.5 text-[8px] leading-tight ${
-              s.ingest === i.id ? 'bg-[#0284c7] text-white' : ''
+            onClick={() => edit({ ingest: i.id })}
+            aria-pressed={tuning.ingest===i.id}
+            className={`win-btn pipe-action py-1 px-0.5 text-[10px] leading-tight ${
+              tuning.ingest === i.id ? 'bg-[#0284c7] text-white' : ''
             }`}
           >
-            <div className="truncate">{i.label}</div>
-            <div className="opacity-75 truncate">{i.tag}</div>
+            <div className="break-words">{i.label}</div>
+            <div className="opacity-75">{i.tag}</div>
           </button>
         ))}
       </div>
@@ -76,11 +119,11 @@ export function PipelineWin({
               type="range"
               min={0}
               max={100}
-              value={s.mix[f.key]}
-              onChange={(e) => onPipe({ mix: { [f.key]: Number(e.target.value) } })}
+              value={tuning.mix[f.key]}
+              onChange={(e) => edit({ mix: { [f.key]: Number(e.target.value) } },false)}
               className="flex-1 accent-[#22c55e] cursor-pointer"
             />
-            <span className="w-7 text-right win-mono text-[9px]">{s.mix[f.key]}</span>
+            <span className="w-7 text-right win-mono text-[9px]">{tuning.mix[f.key]}</span>
           </label>
         ))}
       </div>
@@ -88,24 +131,21 @@ export function PipelineWin({
       {/* Amplifiers */}
       <div className="text-[9px] font-black text-[#facc15]">AMPLIFIERS</div>
       <div className="flex flex-wrap gap-1">
-        {([
-          ['emDash', 'Em-Dash —'],
-          ['subway', 'Subway Split', s.upgrades.subway_amp],
-          ['yellowCaps', 'BOLD CAPS', s.upgrades.yellow_captions],
-          ['fakeSources', 'Sources Say', s.upgrades.fake_sources_amp],
-          ['rageTypos', 'Rage Typos', s.upgrades.rage_typos_amp],
-        ] as [keyof GameState['amps'], string, boolean?][]).map(([key, label, unlocked]) => {
-          const canToggle = unlocked === undefined || unlocked;
+        {(Object.keys(AMPS) as (keyof GameState['amps'])[]).map(key=>{
+          const {label}=AMPS[key];
+          const canToggle=ampAvailable(s,key);
           return (
             <button
               key={key}
               disabled={!canToggle}
-              onClick={() => onPipe({ amp: key })}
+              onClick={() => edit({ amp: key })}
+              aria-label={label}
+              aria-pressed={tuning.amps[key]}
               className={`win-btn px-2 py-0.5 text-[9px] ${
-                s.amps[key] ? 'bg-[#16a34a] text-white' : ''
+                tuning.amps[key] ? 'bg-[#16a34a] text-white' : ''
               }`}
             >
-              {s.amps[key] ? '✓ ' : ''}
+              {tuning.amps[key] ? '✓ ' : ''}
               {label}
             </button>
           );
@@ -114,17 +154,18 @@ export function PipelineWin({
 
       {/* Stage 3: Monetize Outlet */}
       <div className="text-[9px] font-black text-[#facc15]">3. MONETIZE OUTLET</div>
-      <div className="grid grid-cols-5 gap-1">
-        {outlets.map((o) => (
+      <div className="pipe-choices">
+        {OUTLETS.map((o) => (
           <button
             key={o.id}
-            onClick={() => onPipe({ outlet: o.id })}
-            className={`win-btn py-1 px-0.5 text-[8px] leading-tight ${
-              s.outlet === o.id ? 'bg-[#15803d] text-white' : ''
+            onClick={() => edit({ outlet: o.id })}
+            aria-pressed={tuning.outlet===o.id}
+            className={`win-btn pipe-action py-1 px-0.5 text-[10px] leading-tight ${
+              tuning.outlet === o.id ? 'bg-[#15803d] text-white' : ''
             }`}
           >
-            <div className="truncate">{o.label}</div>
-            <div className="opacity-75 truncate">{o.tag}</div>
+            <div className="break-words">{o.label}</div>
+            <div className="opacity-75">{o.tag}</div>
           </button>
         ))}
       </div>

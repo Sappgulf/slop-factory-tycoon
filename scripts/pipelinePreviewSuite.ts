@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {createInitialState,projectPipeline,setPipeline,recomputeDerived} from '../src/game/engine';
+import { PIPE_PRESETS } from '../src/game/pipeline';
+
+const s=createInitialState(undefined,{skipClassPick:true,seed:'BENCH-TEST'});
+s.era=3;s.dir=30;s.generators.wrapper=7;s.slop=300;s.mrr=200;recomputeDerived(s,true);
+const snapshot=JSON.stringify(s), bench=PIPE_PRESETS.find(x=>x.id==='machine')!.tuning;
+const test=projectPipeline(s,bench);
+assert.equal(JSON.stringify(s),snapshot,'pretuning must not change game state or RNG');
+assert(test.after.slop>test.before.slop);
+assert(test.after.coherence<test.before.coherence);
+assert.equal(test.before.readerCredit,100);
+assert.equal(test.after.readerCredit,30);
+assert(setPipeline(s,bench));
+assert.equal(s.slopPerSec,test.after.slop);
+assert.equal(s.mrrPerSec,test.after.cash);
+assert.equal(s.heatPerSec,test.after.heat);
+assert(!setPipeline(s,{amps:{subway:true}}),'a locked amp cannot be switched on');
+assert.equal(s.amps.subway,false);
+const unchanged=JSON.stringify(s);
+assert(!setPipeline(s,{ingest:'humans',mix:{rage:NaN}}),'bad patch should change nothing');
+assert.equal(JSON.stringify(s),unchanged);
+assert(setPipeline(s,{amp:'emDash'}));
+assert.equal(s.amps.emDash,true);
+console.log('✓ Bench tuning projects actual output, applies once, and leaves locked amps and untouched saves alone.');

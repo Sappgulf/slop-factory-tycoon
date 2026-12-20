@@ -1,3 +1,4 @@
+import type { PipelineUpdate } from './pipeline';
 import { resolveScoop, type ScoopMove } from './rivalScoops';
 import { postMeme, type MemeKind, type PrintEdition } from './memes';
 import { issueOperations, readOperations, type OpCommand } from './operations';
@@ -40,7 +41,7 @@ import {
   triggerEnding,
 } from './engine';
 import { activeSaveSlot, clearSave, loadGame, saveGame, selectSaveSlot } from './save';
-import { ClassId, EndingType, FlavorMix, GameState, IngestSource, MonetizeOutlet, TimelineId, WindowId } from './types';
+import { ClassId, EndingType, GameState, TimelineId, WindowId } from './types';
 
 // Keep mutable sim state outside React for smooth 60fps logic and zero wasted allocations
 let liveState: GameState = (() => {
@@ -65,7 +66,7 @@ type Store = {
     buyUpg: (id: string) => void;
     pirate: () => void;
     acquire: (id: string, mode: 'gutted' | 'enshittified') => void;
-    pipe: (u: { ingest?: IngestSource; outlet?: MonetizeOutlet; mix?: Partial<FlavorMix>; amp?: keyof GameState['amps'] }) => void;
+    pipe: (u: PipelineUpdate, saveNow?: boolean) => boolean;
     pickRelic: (id: string) => void;
     bribe: () => void;
     drown: () => void;
@@ -196,9 +197,11 @@ export const useGameStore = create<Store>((set) => {
         acquirePlatform(liveState, id, mode);
         flush();
       },
-      pipe: (u) => {
-        setPipeline(liveState, u);
+      pipe: (u,saveNow=false) => {
+        if(!setPipeline(liveState,u))return false;
+        if(saveNow)saveGame(liveState);
         flush();
+        return true;
       },
       pickRelic: (id) => {
         pickRelic(liveState, id);

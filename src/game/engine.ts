@@ -1,3 +1,4 @@
+import { mergeTuning, readTuning, readerCreditFactor, validTuning, type PipelineUpdate } from './pipeline';
 import { marketStake, marketTerms, readNothingReceipt } from './nothingDesk';
 import { cashForMode, housePost, readPostPlay } from './postPlay';
 import { resolveEggChoice } from './data/eggStory';
@@ -23,8 +24,6 @@ import {
   FactionId,
   FlavorMix,
   GameState,
-  IngestSource,
-  MonetizeOutlet,
   PersistentMeta,
   SloppyMood,
   TimelineId,
@@ -1420,15 +1419,21 @@ export function postInteraction(state: GameState, postId: string, action: 'ampli
   }
 }
 
-export function setPipeline(
-  state: GameState,
-  update: { ingest?: IngestSource; outlet?: MonetizeOutlet; mix?: Partial<FlavorMix>; amp?: keyof GameState['amps'] }
-) {
-  if (update.ingest) state.ingest = update.ingest;
-  if (update.outlet) state.outlet = update.outlet;
-  if (update.mix) state.mix = { ...state.mix, ...update.mix };
-  if (update.amp) state.amps[update.amp] = !state.amps[update.amp];
-  recomputeDerived(state);
+export function projectPipeline(s:GameState,u:PipelineUpdate){
+  const metrics=(state:GameState)=>({
+    slop:state.slopPerSec,cash:state.mrrPerSec,heat:state.heatPerSec,
+    cred:state.credPerSec,coherence:-state.coherenceDrainPerSec,readerCredit:readerCreditFactor(state.outlet)*100,
+  });
+  const draft={...s,...mergeTuning(readTuning(s),u),factionShares:{...s.factionShares}};
+  recomputeDerived(draft,true);
+  return {before:metrics(s),after:metrics(draft)};
+}
+
+export function setPipeline(s:GameState,u:PipelineUpdate){
+  if(s.ending||s.daily?.result||s.needsClassPick||!validTuning(s,u))return false;
+  Object.assign(s,mergeTuning(readTuning(s),u));
+  recomputeDerived(s);
+  return true;
 }
 
 export function calcExitEquity(state: GameState): number {
