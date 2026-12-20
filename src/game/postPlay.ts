@@ -15,6 +15,7 @@ export const BOT_JOBS:Record<string,{title:string;detail:string}> = {
 
 export interface PostPlay {
   scoops: ScoopLedger;
+  firstShiftGuide: boolean;
   firstHireShown: boolean;
   firstFreightPaid: boolean;
   firstFreightCash: number;
@@ -23,7 +24,7 @@ export interface PostPlay {
 }
 const safe=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)&&x>=0?x:0;
 export function readPostPlay(saved?:Partial<PostPlay>|null,shipped=0):PostPlay {
-  return {scoops:readScoopLedger(saved?.scoops),firstHireShown:saved?.firstHireShown===true,firstFreightPaid:saved?.firstFreightPaid===true || shipped>=1,
+  return {scoops:readScoopLedger(saved?.scoops),firstShiftGuide:saved?.firstShiftGuide===true,firstHireShown:saved?.firstHireShown===true,firstFreightPaid:saved?.firstFreightPaid===true || shipped>=1,
     firstFreightCash:safe(saved?.firstFreightCash),firstBreakout:saved?.firstBreakout===true,nextHeadlineAt:safe(saved?.nextHeadlineAt)};
 }
 export function postProfile(s:GameState){return POST_PROFILES[s.contentMode]??POST_PROFILES.linkedin}

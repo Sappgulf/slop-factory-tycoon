@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CanvasFX, emitFloatBurst } from './components/CanvasFX';
 import { DailyResults, RunStatus } from './components/DailyShift';
 import { ClassPickModal } from './components/ClassPickModal';
@@ -34,6 +34,7 @@ export default function App() {
   const act = useGameStore((st) => st.act);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 900);
   const [subwayOpen, setSubwayOpen] = useState(false);
+  const focusFirstPost = useRef(false);
   const [factoryJump,setFactoryJump]=useState<{ tab:'Floor'|'Ops'|'Crew'; sequence:number }>();
 
   const showingDaily = Boolean(s.daily?.result);
@@ -90,6 +91,12 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!focusFirstPost.current || s.needsClassPick) return;
+    focusFirstPost.current = false;
+    if (s.postPlay.firstShiftGuide) document.getElementById('slop-generate-post')?.focus({preventScroll: true});
+  }, [s.needsClassPick, s.postPlay.firstShiftGuide]);
+
   // Auto-dismiss toast after 4.2s
   useEffect(() => {
     if (!s.toast) return;
@@ -122,6 +129,9 @@ export default function App() {
             s={s}
             onClickPost={act.clickPost}
             onSetMode={act.setMode}
+            onOpenBots={() => act.openWin('bots')}
+            onOpenFeed={() => act.openWin('forums')}
+            onDismissFirstShiftGuide={act.dismissFirstShiftGuide}
             onBribe={act.bribe}
             onOpenFactory={(tab='Floor')=>{setFactoryJump(prev=>({tab,sequence:(prev?.sequence??0)+1}));act.openWin('factory_cam');}}
             onRouteCrew={(station)=>act.direct({kind:'focus',station})}
@@ -442,7 +452,10 @@ export default function App() {
       {s.activeModal === 'class_pick' && (
         <ClassPickModal
           s={s}
-          onStart={(c, t, seed) => act.newRun(c, t, seed)}
+          onStart={(c, t, seed) => {
+            focusFirstPost.current = s.needsClassPick;
+            act.newRun(c, t, seed);
+          }}
           onDaily={act.openDaily}
           getDailyCode={act.dailyCode}
           onLeaveDaily={act.leaveDaily}

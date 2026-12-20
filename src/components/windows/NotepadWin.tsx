@@ -2,9 +2,10 @@ import { canSeeCrewJobs, currentCrewJob } from '../../game/crewJobs';
 import { ShiftMemos, RouteLedger } from '../ShiftDesk';
 import { MEMOS, recommendedCrew, STATIONS, type Station } from '../../game/strategy';
 import { headlineReady, POST_PROFILES, postProfile } from '../../game/postPlay';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { RELICS } from '../../game/data/classes';
 import { ERAS } from '../../game/data/eras';
+import { botPurchaseQuote } from '../../game/engine';
 import { fmt, fmtMoney, fmtPct } from '../../game/format';
 import { GameState } from '../../game/types';
 import { emitFloatBurst } from '../CanvasFX';
@@ -15,6 +16,9 @@ export function NotepadWin({
   onClickPost,
   onSetMode,
   onBribe,
+  onOpenBots,
+  onOpenFeed,
+  onDismissFirstShiftGuide,
   onTriggerEnding,
   onOpenFactory,
   onRouteCrew,
@@ -23,10 +27,14 @@ export function NotepadWin({
   onClickPost: () => { gained: number; isCrit: boolean; freightQueued: number; cashEarned: number };
   onSetMode: (m: GameState['contentMode']) => void;
   onBribe: () => void;
+  onOpenBots: () => void;
+  onOpenFeed: () => void;
+  onDismissFirstShiftGuide: () => void;
   onTriggerEnding: (e: 'vc_exit' | 'unplug' | 'become_bot') => void;
   onOpenFactory: (tab?: 'Floor'|'Ops'|'Crew') => void;
   onRouteCrew: (station:Station) => void;
 }) {
+  const postButton = useRef<HTMLButtonElement>(null);
   const [lastPost, setLastPost] = useState<{ when:number; queued:number; cash:number }|null>(null);
   const eraDef = ERAS[s.era];
   const nextEra = ERAS[s.era + 1];
@@ -77,6 +85,8 @@ export function NotepadWin({
 
       {/* Main Tactile Post Button */}
       <button
+        id="slop-generate-post"
+        ref={postButton}
         onClick={handlePress}
         className={`win-btn shrink-0 py-4 px-2 text-center select-none ${
           s.shadowbanTimer > 0
@@ -104,6 +114,12 @@ export function NotepadWin({
           {recent ? recent.queued >= 1.99 ? 'Posted · breakout sent 2 copies' : recent.queued >= .99 ? 'Posted · 1 copy sent to intake' : recent.queued > .01 ? 'Posted · only part fit in intake' : 'Posted · intake full, nothing queued' : 'SPACEBAR posts · 1–4 switches mode'}
         </div>
       </button>
+
+      {s.postPlay.firstShiftGuide && !s.daily && !s.ending && !s.needsClassPick && s.maxEraReached === 0 && (
+        <FirstShiftHint s={s} onOpenBots={onOpenBots} onOpenFactory={() => onOpenFactory('Floor')}
+          onOpenFeed={() => {onOpenFeed();onDismissFirstShiftGuide();}}
+          onDismiss={() => {postButton.current?.focus({preventScroll: true});onDismissFirstShiftGuide();}}/>
+      )}
 
       {activeJob&&leg&&<button type="button" onClick={()=>onOpenFactory('Crew')}
         className="win-btn shrink-0 min-h-[44px] px-2 py-1 text-left text-[11px]">
@@ -215,6 +231,40 @@ export function NotepadWin({
       )}
 
       <details className="win-inset bg-[#fcf4db] p-1.5 text-[11px]"><summary className="cursor-pointer font-bold">Exit plans · three futures</summary><RouteLedger s={s} onEnd={onTriggerEnding}/></details>
+    </div>
+  );
+}
+
+function FirstShiftHint({s, onOpenBots, onOpenFactory, onOpenFeed, onDismiss}: {
+  s: GameState;
+  onOpenBots: () => void;
+  onOpenFactory: () => void;
+  onOpenFeed: () => void;
+  onDismiss: () => void;
+}) {
+  const internCost = botPurchaseQuote(s, 'intern')!.nextCost;
+  const step = s.clicks === 0
+    ? {title:'Make your first post', text:'Generate Slop earns Slop and queues a copy for the factory.'}
+    : !s.postPlay.firstHireShown
+      ? s.slop < internCost
+        ? {title:'Earn Slop to hire an intern', text:`${fmt(s.slop)} of ${fmt(internCost)} Slop. Post again or let the counter climb.`}
+        : {title:'Hire an Unpaid Intern', text:'Buy 1× in Bots to earn Slop automatically.', label:'Open Bots', run:onOpenBots}
+      : !s.postPlay.firstFreightPaid
+        ? {title:'Watch your first shipment', text:'Copies move through the factory and earn cash when they ship.', label:'Open Factory Cam', run:onOpenFactory}
+        : {title:'Your first shipment is in', text:'See the receipt and who’s posting. Optional.', label:'Open Feed', run:onOpenFeed};
+
+  return (
+    <div role="region" aria-label="First shift hint" className="win-inset shrink-0 bg-[#eff5f4] px-2 py-1 text-[11px] leading-snug">
+      <div className="flex items-start justify-between gap-1.5">
+        <div className="self-center min-w-0">
+          <p className="font-bold text-[#000080]">{step.title}</p>
+          <p>{step.text}</p>
+        </div>
+        <button type="button" onClick={onDismiss} aria-label="Dismiss first shift hint"
+          className="win-btn first-shift-action shrink-0 w-7 min-h-7 max-[899px]:w-11 font-bold text-[13px]">×</button>
+      </div>
+      {step.label && <button type="button" onClick={step.run}
+        className="win-btn first-shift-action mt-1 min-h-7 px-2 py-0.5 text-[11px] font-bold">{step.label}</button>}
     </div>
   );
 }

@@ -54,11 +54,11 @@ export function defaultMeta(): PersistentMeta {
   };
 }
 
-export function createInitialWindows(): Record<WindowId, WindowState> {
+export function createInitialWindows(notepadOnly = false): Record<WindowId, WindowState> {
   return {
     notepad: { id: 'notepad', title: 'NOTEPAD_POST.TXT', x: 16, y: 14, w: 300, h: 422, z: 10, open: true, minimized: false },
-    forums: { id: 'forums', title: 'SLOP_FORUMS.EXE', x: 328, y: 14, w: 416, h: 495, z: 9, open: true, minimized: false },
-    bots: { id: 'bots', title: 'DOWNLOAD_BOTS.EXE', x: 756, y: 14, w: 344, h: 495, z: 8, open: true, minimized: false },
+    forums: { id: 'forums', title: 'SLOP_FORUMS.EXE', x: 328, y: 14, w: 416, h: 495, z: 9, open: !notepadOnly, minimized: false },
+    bots: { id: 'bots', title: 'DOWNLOAD_BOTS.EXE', x: 756, y: 14, w: 344, h: 495, z: 8, open: !notepadOnly, minimized: false },
     mrr_paint: { id: 'mrr_paint', title: 'MRR_PAINT.BMP', x: 16, y: 448, w: 300, h: 178, z: 10, open: false, minimized: false },
     upgrades: { id: 'upgrades', title: 'ADD_REMOVE_SLOP.CPL', x: 756, y: 140, w: 344, h: 375, z: 11, open: false, minimized: false },
     pipeline: { id: 'pipeline', title: 'PIPELINE_AMP.DLL', x: 328, y: 92, w: 400, h: 430, z: 12, open: false, minimized: false },
@@ -68,7 +68,7 @@ export function createInitialWindows(): Record<WindowId, WindowState> {
     encarta: { id: 'encarta', title: 'ENCARTA_SLOP.CHM', x: 220, y: 70, w: 430, h: 390, z: 12, open: false, minimized: false },
     aim: { id: 'aim', title: 'AIM_SLOP.EXE', x: 110, y: 90, w: 380, h: 380, z: 12, open: false, minimized: false },
     cap_table: { id: 'cap_table', title: 'CAP_TABLE.XLS', x: 170, y: 44, w: 560, h: 490, z: 13, open: false, minimized: false },
-    factory_cam: { id: 'factory_cam', title: 'FACTORY_CAM.EXE — LIVE', x: 328, y: 518, w: 344, h: 210, z: 11, open: true, minimized: false },
+    factory_cam: { id: 'factory_cam', title: 'FACTORY_CAM.EXE — LIVE', x: 328, y: 518, w: 344, h: 210, z: 11, open: !notepadOnly, minimized: false },
     stats: { id: 'stats', title: 'STATS_WRAPPED.EXE', x: 240, y: 80, w: 380, h: 380, z: 12, open: false, minimized: false },
   };
 }
@@ -180,7 +180,7 @@ export function createInitialState(
     ending: null,
     wrappedCopied: false,
 
-    windows: createInitialWindows(),
+    windows: createInitialWindows(!opts?.skipClassPick),
     mobileTab: 'notepad',
     startMenuOpen: false,
     activeModal: opts?.skipClassPick ? null : 'class_pick',
@@ -1527,6 +1527,11 @@ export function buyCapPerk(state: GameState, perkId: string): boolean {
 export function startNewRun(state: GameState, classId: ClassId, timelineId: TimelineId, seed?: string): GameState {
   sfxStartup();
   const next = createInitialState(state.meta, { classId, timelineId, seed, skipClassPick: true });
+  // needsClassPick is the initial boot gate, not the New Run / Class dialog.
+  if (state.needsClassPick && !state.daily && !state.ending && !state.clicks && !state.meta.runsCompleted) {
+    next.windows = createInitialWindows(true);
+    next.postPlay.firstShiftGuide = true;
+  }
   if (state.ending && !state.daily) {
     next.inheritance = { kind: state.ending, board: state.ending === 'vc_exit' ? 'pending' : 'passed' };
     if (state.ending === 'vc_exit') next.mrr += 1500;

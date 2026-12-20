@@ -140,7 +140,7 @@ body,
   .win-btn {
     min-height: 28px;
   }
-  .win-btn.subway-action, .win-btn.tech-action, .win-btn.shop-action {
+  .win-btn.subway-action, .win-btn.tech-action, .win-btn.shop-action, .win-btn.first-shift-action {
     min-height: 44px;
   }
   .os-safe-bottom {

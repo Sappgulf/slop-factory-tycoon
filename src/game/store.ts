@@ -98,6 +98,7 @@ type Store = {
     cascade: () => void;
     dismissToast: () => void;
     dismissAway: () => void;
+    dismissFirstShiftGuide: () => void;
     chooseEnding: (e: EndingType) => void;
     buyPerk: (id: string) => void;
     dailyCode: () => string | undefined;
@@ -399,6 +400,12 @@ export const useGameStore = create<Store>((set) => {
         suspendedCareer = null;
         saveGame(liveState);
         selectSaveSlot('career');
+        flush();
+      },
+      dismissFirstShiftGuide: () => {
+        if (!liveState.postPlay.firstShiftGuide || liveState.daily) return;
+        liveState.postPlay.firstShiftGuide = false;
+        saveGame(liveState);
         flush();
       },
       newRun: (classId, timelineId, seed) => {
