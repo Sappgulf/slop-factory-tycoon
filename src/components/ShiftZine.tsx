@@ -1,11 +1,11 @@
 /// <reference types="vite/client" />
-import statusPage from '../../public/shift-zine/01-status-page.svg?raw';
-import approvalBot from '../../public/shift-zine/02-approval-bot.svg?raw';
-import copyBug from '../../public/shift-zine/03-copy-bug.svg?raw';
-import singleSource from '../../public/shift-zine/04-single-source.svg?raw';
-import receiptsArt from '../../public/shift-zine/meme-receipts.svg?raw';
-import outrageArt from '../../public/shift-zine/meme-outrage.svg?raw';
-import replyLoopArt from '../../public/shift-zine/meme-reply-loop.svg?raw';
+import statusPage from '../assets/shift-zine/01-status-page.svg?raw';
+import approvalBot from '../assets/shift-zine/02-approval-bot.svg?raw';
+import copyBug from '../assets/shift-zine/03-copy-bug.svg?raw';
+import singleSource from '../assets/shift-zine/04-single-source.svg?raw';
+import receiptsArt from '../assets/shift-zine/meme-receipts.svg?raw';
+import outrageArt from '../assets/shift-zine/meme-outrage.svg?raw';
+import replyLoopArt from '../assets/shift-zine/meme-reply-loop.svg?raw';
 import { MEMES, type MemeKind } from '../game/memes';
 import './shiftZine.css';
 
