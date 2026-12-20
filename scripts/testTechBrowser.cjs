@@ -38,6 +38,12 @@ const read=p=>p.evaluate(k=>{dispatchEvent(new Event('beforeunload'));return JSO
    const bought=await read(p);
    assert.equal(bought.upgrades.mech_keyboard,true);
    assert(!bought.upgrades.cool_paste);
+   const toast=p.getByRole('status',{name:'Game notification'}).filter({hasText:'INSTALLED'});
+   await toast.waitFor();
+   assert.equal(await toast.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+   await btn(p,'SLOP').click();
+   assert.equal(await toast.count(),0,'temporarily hide toasts while the Start menu is open');
+   await btn(p.getByRole('navigation',{name:'Slop OS Start'}),/NOTEPAD_POST.TXT/).click();
    await p.reload();
    await open();
    await p.getByText('✓ Loud Blue Switches',{exact:true}).waitFor();

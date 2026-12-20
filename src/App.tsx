@@ -353,10 +353,10 @@ export default function App() {
         )}
 
         {/* Toast Notification */}
-        {s.toast && (
+        {s.toast && !s.startMenuOpen && (
           <div
-            onClick={act.dismissToast}
-            className={`fixed top-8 left-1/2 -translate-x-1/2 z-[1800] win-outset px-3 py-1.5 text-[11px] shadow-[4px_4px_0_#000] cursor-pointer max-w-[92vw] ${
+            role="status" aria-label="Game notification"
+            className={`fixed top-8 left-1/2 -translate-x-1/2 z-[1800] win-outset px-3 py-1.5 text-[11px] shadow-[4px_4px_0_#000] pointer-events-none max-w-[92vw] ${
               s.toast.kind === 'crit'
                 ? 'bg-[#fee2e2] border-2 border-[#dc2626]'
                 : s.toast.kind === 'unlock'
