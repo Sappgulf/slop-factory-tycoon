@@ -4,9 +4,9 @@ export const DAILY_SECONDS = 180;
 export const DAILY_COMPUTE = 20;
 export const BOARD_REVIEW = { seconds: 45, receipts: 5000, cut: .75 } as const;
 const plans = [
-  { title: 'One-socket overnight', metric: 'shipped', target: 52, unit: 'lots shipped' },
-  { title: 'No bots in the comments', metric: 'readers', target: 55, unit: 'real readers' },
-  { title: 'The last delivery', metric: 'shipped', target: 66, unit: 'lots shipped' },
+  { title: 'One-socket overnight', metric: 'shipped', target: 125, unit: 'lots shipped' },
+  { title: 'No bots in the comments', metric: 'readers', target: 150, unit: 'real readers' },
+  { title: 'The last delivery', metric: 'shipped', target: 155, unit: 'lots shipped' },
 ] as const;
 
 export function dailyPlan(code: string) {

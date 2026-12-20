@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createDailyRun, createInitialState, hydrateState, stepSimulation, clickGenerate, buyGenerator, acquirePlatform, startNewRun, triggerEnding } from '../src/game/engine';
+import { createDailyRun, createInitialState, hydrateState, stepSimulation, clickGenerate, buyGenerator, acquirePlatform, startNewRun, triggerEnding, pickRelic, tapApologyStep, answerCaptcha, resolveMutiny } from '../src/game/engine';
 import { dailyPlan, dailyReceipt } from '../src/game/challenges';
 import { issueDirective, sectorOwner } from '../src/game/strategy';
 import { loadGame, saveGame } from '../src/game/save';
@@ -66,4 +66,26 @@ assert(bot.heatPerSec > normal.heatPerSec);
 assert.equal(startNewRun(bot,'prophet','prime').inheritance,null);
 assert.equal(hydrateState({ ...vc }).inheritance?.board,'passed');
 assert.equal(hydrateState({seed:'old'}).inheritance,null);
+for (const code of ['CURSE-2026-12-19', 'CURSE-2026-12-20', 'CURSE-2026-12-21']) {
+  for (const operator of [false, true]) {
+    const run = createDailyRun(code)!;
+    for (let t = 0; t < 720; t++) {
+      if (operator) {
+        if (run.relicDraftQueue.length) pickRelic(run, run.relicDraftQueue[0][0]);
+        if (run.miniGame.type === 'apology') tapApologyStep(run);
+        if (run.miniGame.type === 'captcha') answerCaptcha(run, run.miniGame.options.findIndex(o=>o.isHuman));
+        if (run.miniGame.type === 'mutiny') resolveMutiny(run, 'revshare');
+        if (run.miniGame.type === 'none') {
+          issueDirective(run, {kind:'memo', era:0, id:'belt'});
+          issueDirective(run, {kind:'memo', era:1, id:'letters'});
+          if (t % 4 === 0 && t < 432) clickGenerate(run);
+          if (t % 24 === 0 && t < 432 && run.generators.intern < 10) buyGenerator(run, 'intern');
+          if (t % 8 === 0 && t < 432 && (run.generators.wrapper || 0) < 4) buyGenerator(run, 'wrapper');
+        }
+      }
+      stepSimulation(run, .25);
+    }
+    assert.equal(run.daily?.result?.success, operator, code + (operator ? ' staged physical success' : ' does not clear when left untouched'));
+  }
+}
 console.log('✓ daily seed, rules, exact deadline, stable receipt, isolated save, and all three successor inheritances');
