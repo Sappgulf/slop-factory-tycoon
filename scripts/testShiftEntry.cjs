@@ -16,28 +16,40 @@ const slots=(p)=>p.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));retu
    const errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.goto(root);
    await button(p,/^Play Factory Shift/).click();
-   await button(p,overlay()).first().waitFor();
+   await p.getByTestId('floor-run').waitFor();
+   await button(p.getByTestId('floor-run'),overlay()).first().waitFor();
    assert((await save(p)).needsClassPick);
    await p.reload();
-   await button(p,overlay()).first().waitFor();
-   await button(p,overlay()).first().click();
+   await p.getByTestId('floor-run').waitFor();
+   await button(p.getByTestId('floor-run'),overlay()).first().waitFor();
+   await button(p.getByTestId('floor-run'),overlay()).first().click();
    await button(p,/BOOT SLOP OS/).click();
    await button(p,/GENERATE SLOP/).first().click();
    await button(p,'SLOP').click();
    await p.getByRole('navigation',{name:'Slop OS Start'}).getByRole('button',{name:'Play Factory Shift'}).click();
+   await p.getByTestId('floor-run').waitFor();
    const saved=await slots(p);
    await p.keyboard.press('Space');
    await p.keyboard.press('o');
    await p.waitForTimeout(450);
    await save(p);
    assert.deepEqual(await slots(p),saved,'shift keys and elapsed time must not change the career snapshot');
-   await button(p,overlay()).first().click();
+   await button(p.getByTestId('floor-run'),overlay()).first().click();
    assert.equal((await save(p)).clicks,1);
    await p.goto(root+'#factory-shift');
-   await button(p,overlay()).first().waitFor();
-   await button(p,overlay()).first().click();
+   await p.getByTestId('floor-run').waitFor();
+   await button(p.getByTestId('floor-run'),overlay()).first().waitFor();
+   await button(p.getByTestId('floor-run'),overlay()).first().click();
    assert.equal(new URL(p.url()).hash,'');
    assert.equal((await save(p)).clicks,1);
+   if(!mobile&&process.env.SLOP_OFFLINE_FILE){
+    const offline=await b.newPage({offline:true,viewport:{width,height}});
+    await offline.goto(require('node:url').pathToFileURL(process.env.SLOP_OFFLINE_FILE).href+'#factory-shift');
+    await offline.getByTestId('floor-run').waitFor();
+    assert(await offline.locator('.shift-zine__art svg').count()>0,'comic loads without external network');
+    await offline.close();
+    console.log(engine.name(),'single-file factory loads and renders original comic offline');
+   }
    assert.deepEqual(errors,[]);
    console.log(engine.name(),width+'x'+height,'boot entry, tab reload, isolated career, deep link and return work');
   }finally{await b.close()}
