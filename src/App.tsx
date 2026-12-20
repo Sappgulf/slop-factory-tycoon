@@ -1,7 +1,6 @@
-import { ShiftRun } from './components/ShiftRun';
 import { isFloorShiftOpen, setFloorShiftOpen } from './game/shiftEntry';
 import { saveGame } from './game/save';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { CanvasFX, emitFloatBurst } from './components/CanvasFX';
 import { DailyResults, RunStatus } from './components/DailyShift';
 import { ClassPickModal } from './components/ClassPickModal';
@@ -31,6 +30,8 @@ import { UpgradesWin } from './components/windows/UpgradesWin';
 import { fmt, fmtMoney, fmtPct } from './game/format';
 import { getLiveState, startGameLoop, useGameStore } from './game/store';
 import { WindowId } from './game/types';
+
+const ShiftRun = lazy(() => import('./components/ShiftRun').then(module => ({ default: module.ShiftRun })));
 
 export default function App() {
   const s = useGameStore((st) => st.s);
@@ -189,7 +190,14 @@ export default function App() {
     return '';
   };
 
-  if (floorShift) return <ShiftRun onExit={closeFloorShift} />;
+  if (floorShift) return <Suspense fallback={
+    <main aria-label="Loading Factory Shift" className="min-h-dvh grid place-items-center bg-[#213c36] p-4">
+      <div className="win-outset p-4 text-center">
+        <p role="status">Clocking in to Factory Shift…</p>
+        <button className="win-btn mt-2 px-2 py-1" onClick={closeFloorShift}>Return to Slop OS</button>
+      </div>
+    </main>
+  }><ShiftRun onExit={closeFloorShift} /></Suspense>;
 
   const tlSkin = s.timelineId === 'prime' ? '' : `tl-${s.timelineId}`;
 
