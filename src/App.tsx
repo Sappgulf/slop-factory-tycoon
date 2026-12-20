@@ -36,7 +36,7 @@ export default function App() {
   const [subwayOpen, setSubwayOpen] = useState(false);
 
   const showingDaily = Boolean(s.daily?.result);
-  const showingEnding = Boolean(s.ending && s.activeModal !== 'class_pick');
+  const showingEnding = Boolean(!showingDaily && s.ending && s.activeModal !== 'class_pick');
   const showingMiniGame = !showingDaily && !s.ending && !s.activeModal && s.miniGame.type !== 'none';
   const showingRelic = !showingDaily && !s.ending && !s.activeModal && !showingMiniGame && s.relicDraftQueue.length > 0;
   const blockingOverlay = Boolean(showingDaily || s.activeModal || showingEnding || showingMiniGame || showingRelic);

@@ -3,7 +3,7 @@ const { strict: assert } = require('node:assert');
 const url = process.env.SLOP_URL || 'http://127.0.0.1:9084/';
 const careerKey = 'slop_factory_tycoon_v1';
 const dailyKey = careerKey + '_daily';
-const button = (page,name) => page.getByRole('button', { name });
+const button = (page,name) => page.getByRole('button', { name, exact: typeof name === 'string' });
 const flush = (page,key) => page.evaluate((k) => {
   dispatchEvent(new Event('beforeunload'));
   return JSON.parse(localStorage.getItem(k));
