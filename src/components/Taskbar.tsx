@@ -96,7 +96,7 @@ export function Taskbar({
                 className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-[44px] px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
               >
                 <RetroIcon name={w.id} size={14} />
-                <span className="font-bold flex-1 min-w-0 break-words">{s.windows[w.id].title.replaceAll('_', '_\u200B')}</span>
+                <span className="font-bold flex-1 min-w-0 break-words">{s.windows[w.id].title.split(/(?<=_)/).map((part, i) => <span key={i}>{part}<wbr /></span>)}</span>
                 {w.badge && <span className="bg-red-600 text-white px-1 text-[9px] font-bold">{w.badge}</span>}
               </button>
             ))}

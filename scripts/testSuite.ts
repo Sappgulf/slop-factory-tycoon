@@ -254,6 +254,9 @@ runTest('A single milestone jump visits eras in order and queues each draft', ()
   const first = s.relicDraftQueue[0][0];
   pickRelic(s, first);
   assert.ok(s.relicDraftQueue.every((offer) => !offer.includes(first) && new Set(offer).size === 3));
+  const old = hydrateState({ ...s, relics: RELICS.slice(0, 3).map((r) => r.id), relicDraftQueue: [RELICS.slice(0, 3).map((r) => r.id)] });
+  assert.equal(old.relicDraftQueue[0].length, 3);
+  assert.ok(old.relicDraftQueue[0].every((id) => !old.relics.includes(id)));
 });
 
 

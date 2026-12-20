@@ -233,6 +233,11 @@ export function hydrateState(saved: Partial<GameState>): GameState {
     overclock: Boolean(saved.overclock),
     retentionBuffTimer: Math.max(0, saved.retentionBuffTimer || 0),
   };
+  merged.relicDraftQueue = merged.relicDraftQueue.map((draft) => {
+    const choices = [...new Set(draft.filter((id) => !merged.relics.includes(id) && RELICS.some((r) => r.id === id)))];
+    if (choices.length === draft.length) return choices;
+    return [...choices, ...RELICS.filter((r) => !choices.includes(r.id) && !merged.relics.includes(r.id)).map((r) => r.id)].slice(0, 3);
+  }).filter((offer) => offer.length > 0);
   setMuted(merged.meta.muted);
   recomputeDerived(merged);
 
