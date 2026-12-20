@@ -205,7 +205,7 @@ export function FactoryCamWin({
         title="Click the factory to overclock-spark Slop!"
         className="w-full flex-1 min-h-[140px] border-2 border-[#475569] cursor-pointer block"
       />
-      <div className="flex justify-between text-[9px] text-[#4ade80] win-mono px-0.5">
+      <div className="flex justify-between text-[9px] text-[#4ade80] win-mono px-0.5 shrink-0">
         <span>OUTPUT: {fmt(s.slopPerSec)}/s</span>
         <span>MRR: {fmtMoney(s.mrrPerSec)}/s</span>
       </div>

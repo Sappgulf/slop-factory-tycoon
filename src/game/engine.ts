@@ -62,7 +62,7 @@ export function createInitialWindows(): Record<WindowId, WindowState> {
     encarta: { id: 'encarta', title: 'ENCARTA_SLOP.CHM', x: 220, y: 70, w: 430, h: 390, z: 12, open: false, minimized: false },
     aim: { id: 'aim', title: 'AIM_SLOP.EXE', x: 110, y: 90, w: 380, h: 380, z: 12, open: false, minimized: false },
     cap_table: { id: 'cap_table', title: 'CAP_TABLE.XLS', x: 170, y: 44, w: 560, h: 490, z: 13, open: false, minimized: false },
-    factory_cam: { id: 'factory_cam', title: 'FACTORY_CAM.EXE — LIVE', x: 328, y: 518, w: 344, h: 228, z: 11, open: true, minimized: false },
+    factory_cam: { id: 'factory_cam', title: 'FACTORY_CAM.EXE — LIVE', x: 328, y: 518, w: 344, h: 210, z: 11, open: true, minimized: false },
     stats: { id: 'stats', title: 'STATS_WRAPPED.EXE', x: 240, y: 80, w: 380, h: 380, z: 12, open: false, minimized: false },
   };
 }

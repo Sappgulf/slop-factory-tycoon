@@ -17,7 +17,10 @@ export function StatsWin({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-1.5 p-1.5 bg-[#c0c0c0] win-scroll">
-      <div className="win-inset bg-[#0f172a] text-[#4ade80] p-2 win-mono text-[10px] grid grid-cols-2 gap-1">
+      <div
+        className="win-inset text-[#4ade80] p-2 win-mono text-[10px] grid grid-cols-2 gap-1"
+        style={{ background: '#0f172a' }}
+      >
         <div>CLASS: <b>{cls?.name.replace('The ', '')}</b></div>
         <div>TIMELINE: <b>{tl?.name}</b></div>
         <div>TIME: <b>{fmtDuration(s.playTimeSec)}</b></div>

@@ -112,7 +112,6 @@ body,
 }
 
 .win-inset {
-  background: var(--os-well);
   box-shadow:
     inset 1px 1px 0 #404040,
     inset -1px -1px 0 #ffffff,

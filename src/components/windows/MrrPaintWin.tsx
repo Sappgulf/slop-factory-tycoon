@@ -6,8 +6,8 @@ export function MrrPaintWin({ s }: { s: GameState }) {
   const maxVal = Math.max(1, ...hist);
   const points = hist
     .map((v, i) => {
-      const x = 18 + (i / (hist.length - 1)) * 224;
-      const y = 92 - (v / maxVal) * 66;
+      const x = 24 + (i / (hist.length - 1)) * 218;
+      const y = 92 - (v / maxVal) * 44;
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(' ');
@@ -42,7 +42,7 @@ export function MrrPaintWin({ s }: { s: GameState }) {
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <polygon points="242,24 231,29 240,36" fill="#16a34a" />
+          <polygon points="244,44 233,47 240,54" fill="#16a34a" />
         </svg>
       </div>
     </div>
