@@ -14,8 +14,9 @@
   - `NOTHING.EXE` — glowing ECG oscilloscope, prediction market, Controlled Panic button, Chud Oracle streak
   - `NETSCAPE_GRAVEYARD.HTML` — acquire 8 dead platforms (*Gut* vs *Enshittify*)
   - `ENCARTA_SLOP.CHM`, `AIM_SLOP.EXE`, `MRR_PAINT.BMP`, `STATS_WRAPPED.EXE`, `CAP_TABLE.XLS`
-- **Replayability:** 5 Founder Classes, 5 Alternate Timelines (with custom skins & seeded runs), 16 Balatro-style foil Relic Drafts, 4-branch prestige perk tree, 32 achievements, **3 endings**, and copyable **Slop Wrapped** share card.
-- **Extra Chaos:** *Sloppy* the sweating goblin-paperclip mascot, marching taskbar protest bots, Era 3+ Adware spam popups, playable `SUBWAY_FOCUS.EXE` 3-lane runner, `VC_PITCH_BINGO.EXE`, BSOD Shadowban Apology QTE, Spot the Human Captcha, and 100% procedural Web Audio.
+- **Replayability:** 5 Founder Classes, 5 Alternate Timelines (with custom skins & seeded runs), **24 Balatro-style foil Relic Drafts**, 4-branch prestige perk tree, **40 achievements**, **3 endings**, and copyable **Slop Wrapped** share card.
+- **Extra Chaos:** *Sloppy* the sweating goblin-paperclip mascot (desktop + mobile mini bar), marching taskbar protest bots, Era 3+ Adware spam popups, playable `SUBWAY_FOCUS.EXE` 3-lane runner, `VC_PITCH_BINGO.EXE`, BSOD Shadowban Apology QTE, Spot the Human Captcha, procedural Web Audio + optional Ambient CRT hum, and haptic mobile bursts.
+- **Hotkeys:** `Space` Post Slop · `1`–`4` Content Mode · `O` Overclock · `T` Tile Windows · `M` Mute.
 
 ## Local Development
 ```bash

@@ -56,7 +56,7 @@ export function SubwayRunner({
   }, [obstacles, lane, done]);
 
   return (
-    <div className="win-outset w-[228px] fixed left-4 bottom-12 z-[1250] p-1 shadow-[5px_5px_0_rgba(0,0,0,0.55)]">
+    <div className="win-outset w-[236px] fixed left-1/2 -translate-x-1/2 md:left-4 md:translate-x-0 bottom-14 md:bottom-12 z-[1250] p-1 shadow-[5px_5px_0_rgba(0,0,0,0.55)]">
       <div className="win-titlebar">
         <span>SUBWAY_FOCUS.EXE</span>
         <button onClick={onClose} className="win-btn w-4 h-3.5 text-[9px] leading-none">

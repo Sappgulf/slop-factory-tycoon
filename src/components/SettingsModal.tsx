@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isAmbient, setAmbient } from '../game/audio';
 import { ACHIEVEMENTS } from '../game/data/achievements';
 import { exportSaveString, importSaveString } from '../game/save';
 import { GameState } from '../game/types';
@@ -21,6 +22,7 @@ export function SettingsModal({
 }) {
   const [saveStr, setSaveStr] = useState('');
   const [msg, setMsg] = useState('');
+  const [ambientOn, setAmbientOn] = useState(() => isAmbient());
 
   const doExport = () => {
     const str = exportSaveString(s);
@@ -56,6 +58,20 @@ export function SettingsModal({
               <input type="checkbox" checked={!s.meta.muted} onChange={onToggleMute} />
             </label>
             <label className="flex items-center justify-between cursor-pointer">
+              <span className="font-bold">Ambient CRT Hum (Subtle Loop)</span>
+              <input
+                type="checkbox"
+                checked={ambientOn}
+                onChange={(e) => {
+                  setAmbientOn(e.target.checked);
+                  setAmbient(e.target.checked);
+                }}
+              />
+            </label>
+            <div className="text-[9px] text-[#475569] border-t border-[#e2e8f0] pt-1">
+              Hotkeys: <b>Space</b> Post · <b>1–4</b> Mode · <b>O</b> Overclock · <b>T</b> Tile · <b>M</b> Mute
+            </div>
+            <label className="flex items-center justify-between cursor-pointer">
               <span className="font-bold">Reduced Motion / Disable Tilt & March</span>
               <input type="checkbox" checked={s.meta.reducedMotion} onChange={onToggleReduced} />
             </label>
@@ -71,7 +87,7 @@ export function SettingsModal({
               onChange={(e) => setSaveStr(e.target.value)}
               rows={3}
               placeholder="Paste Base64 save string here..."
-              className="win-inset p-1 text-[9px] win-mono w-full"
+              className="win-inset bg-white p-1 text-[9px] win-mono w-full"
             />
             <div className="flex gap-1">
               <button onClick={doExport} className="win-btn flex-1 py-1 text-[10px]">

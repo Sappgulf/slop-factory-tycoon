@@ -2,9 +2,46 @@
 
 let ctx: AudioContext | null = null;
 let muted = false;
+let ambientEnabled = false;
+let ambientOsc: OscillatorNode | null = null;
+let ambientGain: GainNode | null = null;
 
 export function setMuted(m: boolean) {
   muted = m;
+  if (ambientGain && ctx) {
+    ambientGain.gain.setTargetAtTime(m || !ambientEnabled ? 0.0001 : 0.014, ctx.currentTime, 0.15);
+  }
+}
+
+export function setAmbient(on: boolean) {
+  ambientEnabled = on;
+  const c = getCtx();
+  if (!c) return;
+  if (!on) {
+    if (ambientGain) ambientGain.gain.setTargetAtTime(0.0001, c.currentTime, 0.2);
+    return;
+  }
+  if (!ambientOsc) {
+    ambientOsc = c.createOscillator();
+    ambientGain = c.createGain();
+    const filter = c.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 180;
+    ambientOsc.type = 'sawtooth';
+    ambientOsc.frequency.value = 58;
+    ambientGain.gain.value = 0.0001;
+    ambientOsc.connect(filter);
+    filter.connect(ambientGain);
+    ambientGain.connect(c.destination);
+    ambientOsc.start();
+  }
+  if (ambientGain) {
+    ambientGain.gain.setTargetAtTime(muted ? 0.0001 : 0.014, c.currentTime, 0.3);
+  }
+}
+
+export function isAmbient(): boolean {
+  return ambientEnabled;
 }
 
 export function isMuted(): boolean {

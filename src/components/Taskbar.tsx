@@ -135,10 +135,10 @@ export function Taskbar({
       )}
 
       {/* Main Bottom Taskbar */}
-      <div className="win-outset h-[34px] px-1 flex items-center gap-1 overflow-x-auto">
+      <div className="win-outset min-h-[36px] py-0.5 px-1 flex items-center gap-1 overflow-x-auto os-safe-bottom">
         <button
           onClick={onToggleStart}
-          className={`win-btn h-[26px] px-2 flex items-center gap-1 text-[11px] shrink-0 ${s.startMenuOpen ? 'brightness-90' : ''}`}
+          className={`win-btn h-[28px] px-2 flex items-center gap-1 text-[11px] shrink-0 ${s.startMenuOpen ? 'brightness-90' : ''}`}
         >
           <RetroIcon name="slop" size={15} />
           <span className="font-black tracking-wide">SLOP</span>
@@ -146,15 +146,15 @@ export function Taskbar({
 
         <div className="w-[2px] h-[22px] border-l border-[#808080] border-r border-white shrink-0 mx-0.5" />
 
-        <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto">
-          {visibleWins.slice(0, isMobile ? 6 : 10).map((w) => {
+        <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto no-scrollbar">
+          {visibleWins.map((w) => {
             const active = isMobile ? s.mobileTab === w.id : s.windows[w.id].open && !s.windows[w.id].minimized;
             return (
               <button
                 key={w.id}
                 onClick={() => onOpenWin(w.id)}
-                className={`win-btn h-[26px] px-1.5 flex items-center gap-1 text-[10px] shrink-0 ${
-                  active ? 'bg-[#dfdfdf] ring-1 ring-[#000080]' : ''
+                className={`win-btn h-[28px] px-1.5 flex items-center gap-1 text-[10px] shrink-0 ${
+                  active ? 'bg-[#dfdfdf] ring-2 ring-[#000080]' : ''
                 }`}
               >
                 <RetroIcon name={w.id} size={13} />
@@ -194,6 +194,12 @@ export function Taskbar({
           </button>
           <span className="win-mono text-[10px]">
             {s.era >= 6 ? '03:??' : '3:47 AM'}
+          </span>
+          <span
+            title="Autosaves every 10s"
+            className="hidden lg:inline text-[9px] text-[#15803d] font-bold"
+          >
+            {Date.now() - s.lastSavedAt < 2500 ? 'SAVED✓' : ''}
           </span>
         </div>
       </div>

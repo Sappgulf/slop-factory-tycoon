@@ -33,4 +33,12 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'vc_exit', name: 'We Are So Back', desc: 'Complete a VC Exit (Prestige).', icon: 'dollar' },
   { id: 'unplug_end', name: 'Grass Touched', desc: 'Pull the plug and choose the True Ending.', icon: 'heart', secret: true },
   { id: 'become_bot_end', name: 'Became the Slop', desc: 'Unlock the secret Become the Algorithm ending.', icon: 'loop', secret: true },
+  { id: 'relic_3', name: 'Cursed Deckbuilder', desc: 'Draft 3 Pivot Memo Relics in a single run.', icon: 'diamond' },
+  { id: 'subway_1', name: 'Zero Attention Span', desc: 'Finish a round of SUBWAY_FOCUS.EXE.', icon: 'bolt' },
+  { id: 'vc_bingo_win', name: 'Buzzword Billionaire', desc: 'Beat VC Pitch Bullshit Bingo.', icon: 'briefcase' },
+  { id: 'overclock_fan', name: 'Jet Engine PC', desc: 'Turn on OC 1.5x Overclock mode.', icon: 'fire' },
+  { id: 'ad_looter', name: 'Reverse Pop-Up', desc: 'Counter-scam an Era 3+ Adware popup.', icon: 'warn' },
+  { id: 'clicks_100', name: 'Sticky Keycap', desc: 'Click GENERATE SLOP 100 times.', icon: 'bolt' },
+  { id: 'slop_1m', name: 'First Million Slops', desc: 'Generate 1,000,000 total Slop.', icon: 'server' },
+  { id: 'em_dash_500', name: 'Peak Hallucination', desc: 'Emit 500 suspicious em-dashes.', icon: 'dash', secret: true },
 ];

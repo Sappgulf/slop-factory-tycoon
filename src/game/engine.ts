@@ -335,6 +335,7 @@ export function recomputeDerived(state: GameState) {
 
     let gMult = 1;
     if (g.id === 'intern' && state.upgrades.energy_drink) gMult *= 2;
+    if (g.id === 'intern' && hasRelic(state, 'clickfarm_interns')) gMult *= 3;
     if (g.id === 'wrapper' && state.upgrades.purple_gradient) gMult *= 2.5;
     if (g.id === 'course_grifter') {
       if (state.upgrades.synergy_grift) gMult *= 1 + (state.generators.reply_swarm || 0) * 0.15;
@@ -355,6 +356,9 @@ export function recomputeDerived(state: GameState) {
     state.factionShares[f.id] = totalBotWeight > 0 ? (factionCounts[f.id] / totalBotWeight) * 100 : 0;
   }
 
+  if (hasRelic(state, 'ghost_kitchen')) {
+    computeUsed = Math.round(computeUsed * 0.75);
+  }
   state.computeCap = computeCap;
   state.computeUsed = computeUsed;
   state.throttled = computeUsed > computeCap;
@@ -374,6 +378,7 @@ export function recomputeDerived(state: GameState) {
     heatPerSec += 0.35;
   }
   if (state.retentionBuffTimer > 0) slopMult *= 1.5;
+  if (state.panicTimer > 0 && hasRelic(state, 'doomscroll_hypno')) slopMult *= 2.5;
 
   // Pipeline modifiers
   const mixTotal = Math.max(1, state.mix.rage + state.mix.grindset + state.mix.wholesome + state.mix.doomer + state.mix.brainrot);
@@ -388,6 +393,9 @@ export function recomputeDerived(state: GameState) {
   const hateWeight = state.mix[state.weather.hated] / mixTotal;
   let weatherMult = 1 + favWeight * (state.weather.mult - 1) - hateWeight * 0.45;
   if (hasRelic(state, 'prompt_martyr')) weatherMult = 1 + (weatherMult - 1) * 0.9;
+  if (hasRelic(state, 'algo_amnesia')) {
+    weatherMult = weatherMult < 1 ? 1 + (weatherMult - 1) * 0.3 : 1 + (weatherMult - 1) * 0.85;
+  }
   if (hasPerk(state, 'infra_auto_weather') && weatherMult < 1) weatherMult = 1 + (weatherMult - 1) * 0.65 + 0.2;
   if (state.classId === 'prophet' && state.weather.favored === 'doomer') weatherMult *= 0.7;
   if (state.dogmaTimer > 0 && state.dogmaTone) {
@@ -493,8 +501,14 @@ export function recomputeDerived(state: GameState) {
   if (state.upgrades.mod_bribe_auto) heatPerSec -= 0.45;
   if (hasRelic(state, 'em_dash')) heatPerSec += 0.4;
   if (hasRelic(state, 'pdf_empire')) heatPerSec += 0.25;
+  if (hasRelic(state, 'dead_pixel_tax')) heatPerSec += 0.1;
   if (hasRelic(state, 'mom_support')) credPerSec += 2.5;
+  if (hasRelic(state, 'tearjerker')) {
+    credPerSec += wWhole * 0.9;
+    heatPerSec -= wWhole * 0.5;
+  }
   if (hasPerk(state, 'dark_apology')) heatPerSec -= 0.45;
+  if (heatPerSec < 0 && hasRelic(state, 'ratio_insurance')) heatPerSec *= 0.9;
 
   // Apply heat/cred class & timeline mods
   if (heatPerSec > 0) {
@@ -531,7 +545,10 @@ export function recomputeDerived(state: GameState) {
   if (state.classId === 'oracle') clickBase *= 0.75;
   if (state.upgrades.reality_distort) clickBase *= 3;
   if (state.panicTimer > 0) clickBase *= 2;
+  if (state.contentMode === 'rage' && hasRelic(state, 'tearjerker')) clickBase *= 0.85;
   state.slopPerClick = Math.max(1, clickBase * state.combo * equityMult * (brainrotMult > 1 ? Math.min(4, brainrotMult) : 1));
+
+  if (state.totalSlop >= 1000000) unlockAchievement(state, 'slop_1m');
 
   // Era check (wait until user has made at least 1 action or bought something before leaving Era 0)
   const computedDir = Math.max(state.dir, computeDirFromWeight(state));
@@ -623,6 +640,7 @@ export function pickRelic(state: GameState, relicId: string) {
   sfxBuy();
   pushToast(state, 'RELIC INSTALLED', def ? `${def.name} — ${def.effect}` : relicId, 'unlock');
   if (relicId === 'mirror_lens') setSloppy(state, 'glitch', 'Whoa. I can see your cursor hovering over me.', 10);
+  if (state.relics.length >= 3) unlockAchievement(state, 'relic_3');
   recomputeDerived(state);
 }
 
@@ -658,7 +676,8 @@ export function stepSimulation(state: GameState, rawDt: number) {
   if (state.retentionBuffTimer > 0) state.retentionBuffTimer = Math.max(0, state.retentionBuffTimer - dt);
 
   // Ambient adware popups in Era 3+
-  if (state.era >= 3 && state.adPopups.length < 2 && nextRand(state) < dt * 0.032) {
+  const adRate = hasRelic(state, 'perpetual_beta') ? 0.052 : 0.032;
+  if (state.era >= 3 && state.adPopups.length < 2 && nextRand(state) < dt * adRate) {
     spawnAdPopup(state);
   }
 
@@ -832,7 +851,11 @@ export function clickGenerate(state: GameState): { gained: number; isCrit: boole
   state.slop += gained;
   state.totalSlop += gained;
   state.meta.lifetimeSlop += gained;
-  state.mrr += Math.max(0.15, (gained * 0.06) * (state.upgrades.stripe_ping ? 1.5 : 1));
+  state.mrr +=
+    Math.max(0.15, (gained * 0.06) * (state.upgrades.stripe_ping ? 1.5 : 1)) +
+    (hasRelic(state, 'dead_pixel_tax') ? 12 * (1 + state.era * 0.5) : 0);
+
+  if (state.clicks >= 100) unlockAchievement(state, 'clicks_100');
 
   if (state.contentMode === 'rage' && state.era >= 3) state.heat = Math.min(100, state.heat + 1.2);
   if (state.contentMode === 'breaking' && state.era >= 4) state.nothingTarget = Math.min(85, state.nothingTarget + 10);
@@ -841,6 +864,7 @@ export function clickGenerate(state: GameState): { gained: number; isCrit: boole
   state.emDashesEmitted += em;
   state.meta.lifetimeEmDashes += em;
   if (state.emDashesEmitted >= 100) unlockAchievement(state, 'em_dash_100');
+  if (state.emDashesEmitted >= 500) unlockAchievement(state, 'em_dash_500');
 
   if (state.clicks === 1) {
     unlockAchievement(state, 'first_post');
@@ -1078,10 +1102,11 @@ export function tapRatioGame(state: GameState) {
   state.miniGame.progress += hasRelic(state, 'rage_typo') ? 16 : 11;
   sfxClick(5);
   if (state.miniGame.progress >= 100) {
-    const reward = Math.max(200, state.slopPerSec * 15);
+    const baseReward = Math.max(200, state.slopPerSec * 15);
+    const reward = hasRelic(state, 'ratio_insurance') ? baseReward * 2.5 : baseReward;
     state.slop += reward;
     state.totalSlop += reward;
-    state.cred += 18;
+    state.cred += hasRelic(state, 'ratio_insurance') ? 53 : 18;
     state.miniGame = { type: 'none' };
     unlockAchievement(state, 'ratio_win');
     sfxCrit();
@@ -1258,7 +1283,12 @@ export function calcExitEquity(state: GameState): number {
   const raw = Math.floor(Math.max(1, (state.dir / 22) + Math.log10(1 + state.totalSlop / 500000)));
   return Math.max(
     1,
-    Math.round(raw * tl.equityMult * (state.classId === 'wrapper' ? 1.25 : 1))
+    Math.round(
+      raw *
+        tl.equityMult *
+        (state.classId === 'wrapper' ? 1.25 : 1) *
+        (hasRelic(state, 'perpetual_beta') ? 1.4 : 1)
+    )
   );
 }
 
@@ -1335,6 +1365,7 @@ export function closeAdPopup(state: GameState, id: number, claim: boolean) {
   if (claim) {
     state.mrr += popup.rewardMrr;
     state.heat = Math.min(100, state.heat + (popup.kind === 'course' ? 4 : 2));
+    unlockAchievement(state, 'ad_looter');
     sfxBuy();
     pushToast(state, `${popup.title} LOOTED`, `+$${Math.floor(popup.rewardMrr)} MRR from counter-spamming!`, 'unlock');
   } else {
@@ -1345,6 +1376,7 @@ export function closeAdPopup(state: GameState, id: number, claim: boolean) {
 
 export function toggleOverclock(state: GameState) {
   state.overclock = !state.overclock;
+  if (state.overclock) unlockAchievement(state, 'overclock_fan');
   sfxClick(state.overclock ? 8 : 2);
   setSloppy(
     state,
@@ -1365,6 +1397,7 @@ export function hitVCBuzzword(state: GameState, idx: number) {
     state.mrr += grant;
     state.cred += 40;
     state.miniGame = { type: 'none' };
+    unlockAchievement(state, 'vc_bingo_win');
     sfxEraUp();
     pushToast(state, 'SEED ROUND CLOSED!', `Buzzwords landed! +$${Math.floor(grant)} grant & +40 Cred.`, 'unlock');
     setSloppy(state, 'cool', 'Absolute textbook nonsense. VCs are crying tears of joy.', 9);
@@ -1376,6 +1409,7 @@ export function grantRetentionBuff(state: GameState, score: number) {
   const bonus = Math.max(100, score * Math.max(25, state.slopPerClick * 6));
   state.slop += bonus;
   state.totalSlop += bonus;
+  unlockAchievement(state, 'subway_1');
   sfxCrit();
   pushToast(state, 'SUBWAY RETENTION +50%', `Dodged boredom for ${score} pts! +${Math.floor(bonus)} Slop.`, 'unlock');
   recomputeDerived(state);

@@ -51,6 +51,16 @@ export default function App() {
           res.gained,
           res.isCrit
         );
+      } else if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+        const lower = e.key.toLowerCase();
+        const storeAct = useGameStore.getState().act;
+        if (lower === '1') storeAct.setMode('linkedin');
+        else if (lower === '2') storeAct.setMode('aita');
+        else if (lower === '3') storeAct.setMode('rage');
+        else if (lower === '4') storeAct.setMode('breaking');
+        else if (lower === 'o') storeAct.toggleOverclock();
+        else if (lower === 't') storeAct.cascade();
+        else if (lower === 'm') storeAct.toggleMute();
       }
     };
     window.addEventListener('resize', onResize);
@@ -150,12 +160,16 @@ export default function App() {
     >
       {/* Top Unregistered Title Strip */}
       <div className="bg-[#000080] text-white text-[10px] px-2 py-0.5 flex items-center justify-between gap-2 shrink-0 win-mono z-[950] border-b border-black">
-        <div className="truncate font-bold flex items-center gap-2 min-w-0">
-          <span className="hidden sm:inline">SLOP OS 98 [EVALUATION] ·</span>
+        <div className="truncate font-bold flex items-center gap-1.5 min-w-0">
+          <span className="hidden sm:inline">SLOP OS 98 [EVAL] ·</span>
           <span>SLOP: {fmt(s.slop)}</span>
-          <span className="hidden sm:inline">· MRR:</span>
-          <span>{fmtMoney(s.mrr)}</span>
-          <span>· DIR: {fmtPct(s.dir, 1)}</span>
+          <span className="opacity-70">·</span>
+          <span>
+            <span className="hidden sm:inline">MRR: </span>
+            {fmtMoney(s.mrr)}
+          </span>
+          <span className="opacity-70">·</span>
+          <span>DIR: {fmtPct(s.dir, 1)}</span>
           {s.emDashesEmitted > 0 && (
             <span className="hidden md:inline text-[#fde047]">· —:{s.emDashesEmitted}</span>
           )}
@@ -195,6 +209,14 @@ export default function App() {
         {isMobile ? (
           /* Mobile Pocket-PC / WinCE single-window shell */
           <div className="w-full h-full p-1 flex flex-col gap-1">
+            {/* Compact Tappable Sloppy Bar on Mobile */}
+            <button
+              onClick={act.pokeSloppy}
+              className="bg-[#ffffcc] border border-black px-2 py-1 text-left text-[10px] leading-tight shrink-0 flex items-center gap-2 shadow-[2px_2px_0_rgba(0,0,0,0.4)]"
+            >
+              <span className="shrink-0 font-black">🤖 </span>
+              <span className="truncate font-bold text-black">{s.sloppyLine}</span>
+            </button>
             <div className="flex-1 min-h-0">
               <OSWindow
                 win={{ ...s.windows[s.mobileTab], open: true, minimized: false }}
@@ -210,10 +232,15 @@ export default function App() {
             </div>
             {s.mobileTab !== 'notepad' && (
               <button
-                onClick={() => act.clickPost()}
+                onClick={(e) => {
+                  const res = act.clickPost();
+                  navigator.vibrate?.(10);
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  emitFloatBurst(rect.left + rect.width * 0.5, rect.top, res.gained, res.isCrit);
+                }}
                 className="win-btn bg-[#ea580c] text-white py-2.5 text-[13px] font-black shrink-0"
               >
-                GENERATE SLOP (+{fmt(s.slopPerClick)})
+                {s.combo >= 5 ? '🔥 FEVER SLOP 🔥' : 'GENERATE SLOP'} (+{fmt(s.slopPerClick)})
               </button>
             )}
           </div>

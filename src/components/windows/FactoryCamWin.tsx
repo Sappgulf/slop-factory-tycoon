@@ -13,6 +13,8 @@ export function FactoryCamWin({
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef(s);
+  const sparksRef = useRef<{ x: number; y: number; vx: number; vy: number; life: number; color: string }[]>([]);
+  const shakeRef = useRef(0);
   stateRef.current = s;
 
   useEffect(() => {
@@ -29,8 +31,14 @@ export function FactoryCamWin({
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const st = stateRef.current;
-      const speedMult = st.overclock ? 1.8 : 1;
+      const speedMult = st.meta.reducedMotion ? 0 : st.overclock ? 1.85 : 1;
       t += dt * speedMult;
+
+      ctx.save();
+      if (shakeRef.current > 0 && !st.meta.reducedMotion) {
+        ctx.translate((Math.random() - 0.5) * shakeRef.current, (Math.random() - 0.5) * shakeRef.current);
+        shakeRef.current = Math.max(0, shakeRef.current - dt * 28);
+      }
 
       const W = canvas.width;
       const H = canvas.height;
@@ -150,20 +158,57 @@ export function FactoryCamWin({
         ctx.fillRect(bx, by, 7, 4);
       }
 
-      // Bobbing Robot Workers inside factory window
+      // Bobbing Robot Workers inside factory window + mini comic speech bubbles!
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(104, 104, 138, 22);
+      const bubbleWords = ['DM PDF', 'AITA?', 'RATIO!', '0.00%', 'AGREE?', 'ERROR'];
       for (let i = 0; i < visibleWorkers; i++) {
         const wx = 112 + i * 21;
         const bob = Math.sin(t * 8 + i * 1.4) * 1.6;
         ctx.fillStyle = '#cbd5e1';
         ctx.fillRect(wx, 110 + bob, 9, 8);
-        ctx.fillStyle = st.overclock ? '#ef4444' : '#22c55e';
+        ctx.fillStyle = st.overclock ? '#ef4444' : st.brainrotMult > 1 ? '#e879f9' : '#22c55e';
         ctx.fillRect(wx + 2, 112 + bob, 2, 2);
         ctx.fillRect(wx + 5, 112 + bob, 2, 2);
         // Tiny glowing keyboard
-        ctx.fillStyle = '#f97316';
+        ctx.fillStyle = st.overclock ? '#ef4444' : '#f97316';
         ctx.fillRect(wx - 1, 120, 11, 3);
+        // Periodic comic speech bubble
+        if (Math.floor(t * 0.7 + i * 1.7) % 4 === 0 && !st.meta.reducedMotion) {
+          const word = bubbleWords[(i + Math.floor(t * 0.5)) % bubbleWords.length];
+          ctx.fillStyle = '#fef9c3';
+          ctx.fillRect(wx - 6, 95 + bob, 28, 10);
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(wx - 6, 95 + bob, 28, 10);
+          ctx.fillStyle = '#000';
+          ctx.font = 'bold 6px monospace';
+          ctx.fillText(word, wx - 4, 102 + bob);
+        }
+      }
+
+      // Click spark particles
+      const alive: typeof sparksRef.current = [];
+      for (const sp of sparksRef.current) {
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vy += 120 * dt;
+        sp.life -= dt;
+        if (sp.life > 0) {
+          ctx.fillStyle = sp.color;
+          ctx.fillRect(sp.x, sp.y, 3, 3);
+          alive.push(sp);
+        }
+      }
+      sparksRef.current = alive;
+
+      // Dadaist Brainrot purple aura beam!
+      if (st.brainrotMult > 1) {
+        ctx.fillStyle = 'rgba(217, 70, 239, 0.14)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#f0abfc';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText(`DADA x${st.brainrotMult.toFixed(1)}`, W - 64, 17);
       }
 
       // REC security cam badge
@@ -183,6 +228,7 @@ export function FactoryCamWin({
         ctx.fillRect(0, y, W, 1);
       }
 
+      ctx.restore();
       raf = requestAnimationFrame(draw);
     };
 
@@ -193,6 +239,22 @@ export function FactoryCamWin({
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const res = onClickBoost();
     emitFloatBurst(e.clientX, e.clientY, res.gained, res.isCrit);
+    shakeRef.current = res.isCrit ? 7 : 3;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const sx = ((e.clientX - rect.left) / rect.width) * e.currentTarget.width;
+    const sy = ((e.clientY - rect.top) / rect.height) * e.currentTarget.height;
+    const colors = res.isCrit ? ['#facc15', '#ef4444', '#fff'] : ['#4ade80', '#38bdf8', '#facc15'];
+    for (let i = 0; i < (res.isCrit ? 14 : 8); i++) {
+      sparksRef.current.push({
+        x: sx,
+        y: sy,
+        vx: (Math.random() - 0.5) * 140,
+        vy: -30 - Math.random() * 80,
+        life: 0.4 + Math.random() * 0.3,
+        color: colors[i % colors.length],
+      });
+    }
+    if (sparksRef.current.length > 60) sparksRef.current.splice(0, sparksRef.current.length - 60);
   };
 
   return (

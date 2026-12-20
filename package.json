@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && SINGLE_FILE=1 vite build",
     "preview": "vite preview",
-    "sim": "node --experimental-strip-types scripts/simBalance.ts"
+    "test": "esbuild scripts/testSuite.ts --bundle --platform=node --outfile=/tmp/testSuite.cjs && node /tmp/testSuite.cjs",
+    "sim": "esbuild scripts/simBalance.ts --bundle --platform=node --outfile=/tmp/simBalance.cjs && node /tmp/simBalance.cjs"
   },
   "dependencies": {
     "react": "^19.0.0",

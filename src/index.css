@@ -123,6 +123,8 @@ body,
   background: var(--os-face);
   color: var(--os-ink);
   border: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   box-shadow:
     inset 1px 1px 0 #ffffff,
     inset -1px -1px 0 #404040,
@@ -132,6 +134,15 @@ body,
   font-family: var(--os-font);
   font-weight: 700;
   transition: transform 0.04s ease;
+}
+
+@media (max-width: 899px) {
+  .win-btn {
+    min-height: 28px;
+  }
+  .os-safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
 .win-btn:hover:not(:disabled) {
   filter: brightness(1.04);

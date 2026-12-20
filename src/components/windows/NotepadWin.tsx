@@ -43,7 +43,7 @@ export function NotepadWin({
     { id: 'breaking', label: 'BREAKING', hint: '0.00%' },
   ];
 
-  const canBecomeBot = s.era >= 7 && s.coherence <= 5 && s.somethingWon;
+  const canBecomeBot = s.era >= 7 && s.coherence <= 10 && (s.somethingWon || s.nothingWins >= 12);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-1.5 p-1.5 win-scroll">
@@ -68,19 +68,25 @@ export function NotepadWin({
             ? 'win-btn-danger'
             : s.panicTimer > 0
               ? 'win-btn-gold'
-              : s.combo >= 4
-                ? 'bg-[#ea580c] text-white'
-                : 'bg-[#1d4ed8] text-white'
+              : s.combo >= 5
+                ? 'bg-gradient-to-b from-[#f97316] to-[#dc2626] text-white ring-2 ring-[#facc15]'
+                : s.combo >= 3
+                  ? 'bg-[#ea580c] text-white'
+                  : 'bg-[#1d4ed8] text-white'
         }`}
       >
         <div className="text-[16px] font-black tracking-wide leading-tight">
-          {s.shadowbanTimer > 0 ? 'POST (SHADOWBANNED)' : 'GENERATE SLOP'}
+          {s.shadowbanTimer > 0
+            ? 'POST (SHADOWBANNED)'
+            : s.combo >= 5
+              ? '🔥 FEVER SLOP 🔥'
+              : 'GENERATE SLOP'}
         </div>
         <div className="text-[10px] opacity-90 win-mono mt-0.5">
           +{fmt(s.slopPerClick)} / click · COMBO {s.combo.toFixed(1)}x {s.retentionBuffTimer > 0 ? `· SUBWAY +50%` : ''}
         </div>
         <div className="text-[8px] opacity-75 mt-0.5">
-          (or mash SPACEBAR)
+          (or mash SPACEBAR · 1–4 mode)
         </div>
       </button>
 
