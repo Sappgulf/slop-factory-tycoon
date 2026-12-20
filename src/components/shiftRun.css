@@ -10,3 +10,8 @@
 .floor-notice button:first-of-type{background:#193c34;color:#fff6dc}
 .floor-notice button:focus-visible,.floor-shift-shell button:focus-visible{outline:3px solid #db740c;outline-offset:2px}
 .floor-save-issue{position:absolute;bottom:0;inset-inline:0;padding:3px;text-align:center;background:#fff4d0;color:#582810;pointer-events:none;font-size:12px}
+.floor-print-proof{margin:0 -5px 8px}
+.floor-notice:has(.floor-print-proof){width:min(41rem,calc(100% - 22px));max-height:calc(100dvh - 18px)}
+.floor-notice:has(.floor-print-proof) h2#floor-notice-heading{font-size:18px;margin:2px 0 10px}
+.floor-notice .floor-print-proof .shift-zine h2{font-family:Georgia,serif}
+.floor-notice .floor-print-proof .shift-zine p{margin:0}

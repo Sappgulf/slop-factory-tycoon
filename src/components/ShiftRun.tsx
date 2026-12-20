@@ -2,9 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { commandFloorShift, newFloorShift, tickFloorShift, type FloorShiftCommand, type FloorShiftState } from '../game/floorShift';
 import { commitFloorCheckpoint, FLOOR_SLOT, newTicketSeed, openFloorCheckpoint } from '../game/floorCheckpoint';
 import { FloorShiftBoard } from './FloorShiftBoard';
+import { ShiftZine } from './ShiftZine';
 import './shiftRun.css';
 
-type Cover = 'break' | 'replay' | 'damaged' | 'elsewhere' | 'uncertain-exit' | null;
+type Cover = 'break' | 'replay' | 'damaged' | 'elsewhere' | 'uncertain-exit' | 'print' | null;
 
 function FloorNotice({heading, children}: {heading: string; children: ReactNode}) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -24,6 +25,7 @@ export function ShiftRun({onExit}: {onExit: () => void}) {
   const [start] = useState(openFloorCheckpoint);
   const [state, setState] = useState(start.state);
   const [cover, setCover] = useState<Cover>(start.issue === 'damaged' ? 'damaged' : null);
+  const [printIndex, setPrintIndex] = useState(0);
   const [writable, setWritable] = useState(start.issue !== 'unavailable');
   const live = useRef(state);
   const baseline = useRef(start.raw);
@@ -69,7 +71,7 @@ export function ShiftRun({onExit}: {onExit: () => void}) {
     const onHide = () => { persist(); };
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.isComposing || e.repeat || e.defaultPrevented) return;
-      if (guard.current === 'break' || guard.current === 'replay') {
+      if (guard.current === 'break' || guard.current === 'replay' || guard.current === 'print') {
         e.preventDefault(); setGuard(null); anchor = performance.now();
       } else if (!guard.current && live.current.status === 'running') {
         e.preventDefault(); persist(); if (!guard.current) setGuard('break');
@@ -112,9 +114,14 @@ export function ShiftRun({onExit}: {onExit: () => void}) {
   return <section className="floor-shift-shell" aria-label="Factory Shift" data-testid="floor-run">
     <div className="floor-board-region" inert={cover !== null}>
       <FloorShiftBoard state={state} dispatch={dispatch} onExit={leave} onRestart={() => setGuard('replay')}
+        onReadPrint={index => { persist(); if (!guard.current) { setPrintIndex(index); setGuard('print'); } }}
         onPause={() => { persist(); if (!guard.current) setGuard('break'); }} />
     </div>
     {!writable && <small className="floor-save-issue" role="status">Local saving is unavailable. This shift lives in this tab.</small>}
+    {cover === 'print' && <FloorNotice heading="Press proof">
+      <div className="floor-print-proof"><ShiftZine index={printIndex} /></div>
+      <button onClick={() => setGuard(null)}>Back to the floor</button>
+    </FloorNotice>}
     {cover === 'break' && <FloorNotice heading="On break. So is the clock.">
       <p>Your rival, machines and batches are paused. A break is a union benefit, not a strategy penalty.</p>
       <button onClick={() => setGuard(null)}>Back to the floor</button><button onClick={leave}>Save &amp; exit</button>
