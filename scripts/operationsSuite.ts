@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createInitialState, hydrateState, stepSimulation } from '../src/game/engine';
-import { addBatch, stationRates, stepFloor, sectorOwner } from '../src/game/strategy';
+import { addBatch, stationRates, stepFloor } from '../src/game/strategy';
 import { currentOrder, issueOperations, operationsFactor, readOperations } from '../src/game/operations';
 const fresh = () => createInitialState(undefined, { seed: 'FACTORY-OPS', skipClassPick: true });
 
@@ -63,6 +63,12 @@ const fresh = () => createInitialState(undefined, { seed: 'FACTORY-OPS', skipCla
   s.cred = 100;
   assert(issueOperations(s, { kind: 'accept' }));
   const rival = s.strategy.operations.order!.owner;
+  const deadline = s.strategy.operations.order!.endsAt;
+  s.relicDraftQueue = [['em_dash']];
+  s.playTimeSec += .25;
+  stepFloor(s,.25);
+  assert.equal(s.strategy.operations.order!.endsAt,deadline+.25);
+  s.relicDraftQueue = [];
   s.playTimeSec = s.strategy.operations.order!.endsAt + 1;
   stepFloor(s, .25);
   assert.equal(s.strategy.operations.losses, 1);

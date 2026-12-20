@@ -135,6 +135,12 @@ export function addBatch(s:GameState,qty:number){
   if(s.ingest==='bot_loop'||s.ingest==='scrape')d.machineCargo[0]+=n*(s.ingest==='bot_loop'?1:.5);
 }
 export function stepFloor(s:GameState,dt:number):void{
+  const docket = s.strategy.operations.order;
+  // A timed contract shouldn't be lost while a forced event hides the controls.
+  if (docket && (s.miniGame.type !== 'none' || s.relicDraftQueue.length > 0)) {
+    docket.endsAt += dt;
+    return;
+  }
   tickOperations(s,dt);
   const d=s.strategy,f=strategyFactors(s),o=operationsFactor(s);
   if(d.deal&&d.deal.expires<=s.playTimeSec) d.deal=null;

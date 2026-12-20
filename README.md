@@ -24,6 +24,8 @@
 3. Compare a relic's live forecast before installing it. At Era 3, the Market opens one temporary rival lease at a time.
 4. Check **Exits** to plan a run around booked revenue, real readers, or machine shipments. Existing saves keep their original exit gates; new founders use the new targets.
 
+Open **Ops** for rush contracts, construction, and maintenance. Contracts count reviewed lots leaving the dock, not clicks or backlogged crates. Watch press stress under high Heat: throwing extra power at an overloaded floor can blow the press. After a missed contract, settle with the burned client or back its rival. Their history changes future lease fees.
+
 Autosave keeps a previous working checkpoint alongside the active save. **Settings & Save** can export a portable copy.
 
 ## Local Development
