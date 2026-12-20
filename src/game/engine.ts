@@ -1038,30 +1038,54 @@ export function buyGenerator(state: GameState, genId: string): boolean {
   return true;
 }
 
+export function upgradeAvailability(s:GameState,id:string) {
+  const def=UPGRADES.find(x=>x.id===id);
+  if(!def)return {def,balance:0,blocked:'No such upgrade.'};
+  const balance=s[def.currency];
+  const needed=def.requiresGen&&GENERATORS.find(g=>g.id===def.requiresGen)?.name;
+  const blocked=s.upgrades[id]?'Already installed.':
+    s.ending||s.needsClassPick||s.daily?.result?'This run cannot install upgrades.':
+    def.era>s.era+1?`Available from Era ${def.era-1}.`:
+    def.requiresGen&&!s.generators[def.requiresGen]?`Hire ${needed||'the required bot'} first.`:
+    s.daily&&id==='cool_paste'?'Daily uses one fixed socket. Cooling paste cannot add compute here.':
+    balance<def.cost?'Need more '+(def.currency==='mrr'?'cash':def.currency==='cred'?'Cred':'Slop')+'.':null;
+  return {def,balance,blocked};
+}
+
+function applyUpgradeEffects(s:GameState,id:string){
+  s.upgrades[id]=true;
+  if(id==='subway_amp')s.amps.subway=true;
+  if(id==='yellow_captions')s.amps.yellowCaps=true;
+  if(id==='fake_sources_amp')s.amps.fakeSources=true;
+  if(id==='rage_typos_amp')s.amps.rageTypos=true;
+  if(id==='wiki_canon_shield')s.wikiFactImmune=true;
+}
+
+export function projectUpgrade(s:GameState,id:string){
+  const {def,balance}=upgradeAvailability(s,id);
+  if(!def||s.upgrades[id]||def.era>s.era+1)return null;
+  const metrics=(state:GameState)=>({
+    click:state.slopPerClick,slopRate:state.slopPerSec,cashRate:state.mrrPerSec,credRate:state.credPerSec,
+    heatRate:state.heatPerSec,coherenceRate:-state.coherenceDrainPerSec,used:state.computeUsed,cap:state.computeCap,
+    wallet:state[def.currency],throttled:state.throttled
+  });
+  const draft={...s,[def.currency]:balance-def.cost,upgrades:{...s.upgrades},amps:{...s.amps},factionShares:{...s.factionShares}};
+  applyUpgradeEffects(draft,id);
+  recomputeDerived(draft,true);
+  return {before:metrics(s),after:metrics(draft)};
+}
+
 export function buyUpgrade(state: GameState, upgId: string): boolean {
-  const def = UPGRADES.find((u) => u.id === upgId);
-  if (!def || state.upgrades[upgId]) return false;
-  if (def.currency === 'slop' && state.slop < def.cost) return false;
-  if (def.currency === 'mrr' && state.mrr < def.cost) return false;
-  if (def.currency === 'cred' && state.cred < def.cost) return false;
-
-  if (def.currency === 'slop') state.slop -= def.cost;
-  if (def.currency === 'mrr') state.mrr -= def.cost;
-  if (def.currency === 'cred') state.cred -= def.cost;
-
-  state.upgrades[upgId] = true;
-  if (upgId === 'subway_amp') state.amps.subway = true;
-  if (upgId === 'yellow_captions') state.amps.yellowCaps = true;
-  if (upgId === 'fake_sources_amp') state.amps.fakeSources = true;
-  if (upgId === 'rage_typos_amp') state.amps.rageTypos = true;
-  if (upgId === 'wiki_canon_shield') {
-    state.wikiFactImmune = true;
-    state.wiki.forEach((w) => (w.canonized = true));
-    unlockAchievement(state, 'wiki_canon');
+  const {def,blocked}=upgradeAvailability(state,upgId);
+  if(!def||blocked)return false;
+  state[def.currency]-=def.cost;
+  applyUpgradeEffects(state,upgId);
+  if(upgId==='wiki_canon_shield'){
+    state.wiki.forEach(w=>{w.canonized=true});
+    unlockAchievement(state,'wiki_canon');
   }
-
   sfxBuy();
-  pushToast(state, 'INSTALLED', def.name, 'unlock');
+  pushToast(state,'INSTALLED',def.name,'unlock');
   recomputeDerived(state);
   return true;
 }

@@ -1,3 +1,4 @@
+import './upgradePreviewSuite';
 import './nothingDeskSuite';
 import './crewJobsSuite';
 import './originalLoopSuite';
