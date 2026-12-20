@@ -1,24 +1,15 @@
+import type { NothingReceipt } from './nothingDesk';
 import type { PostPlay } from './postPlay';
 import type { MemeDeskState, PostedMeme } from './memes';
 import type { DailyState, Inheritance } from './challenges';
 import type { Strategy } from './strategy';
 export type FactionId = 'grindset' | 'doomer' | 'replyguy' | 'grifter' | 'pedant';
 
-export type WindowId =
-  | 'notepad'
-  | 'forums'
-  | 'bots'
-  | 'mrr_paint'
-  | 'pipeline'
-  | 'task_mgr'
-  | 'nothing'
-  | 'graveyard'
-  | 'encarta'
-  | 'aim'
-  | 'upgrades'
-  | 'cap_table'
-  | 'factory_cam'
-  | 'stats';
+export const WINDOW_IDS = [
+  'notepad','forums','bots','mrr_paint','pipeline','task_mgr','nothing','graveyard',
+  'encarta','aim','upgrades','cap_table','factory_cam','stats',
+] as const;
+export type WindowId = typeof WINDOW_IDS[number];
 
 export type ClassId = 'prophet' | 'anon' | 'wrapper' | 'oracle' | 'hoarder';
 export type TimelineId = 'prime' | 'blog2008' | 'crypto2017' | 'neural2032' | 'regulators';
@@ -359,6 +350,7 @@ export type GameState = {
   nothingWins: number;
   somethingWon: boolean;
   openBet: NothingBet | null;
+  nothingReceipt: NothingReceipt | null;
   ecgHistory: number[];
 
   // Content & Comedy

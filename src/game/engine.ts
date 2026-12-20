@@ -1,3 +1,4 @@
+import { marketStake, marketTerms, readNothingReceipt } from './nothingDesk';
 import { cashForMode, housePost, readPostPlay } from './postPlay';
 import { resolveEggChoice } from './data/eggStory';
 import { readMemeDesk, readPostedMeme } from './memes';
@@ -154,6 +155,7 @@ export function createInitialState(
     nothingWins: 0,
     somethingWon: false,
     openBet: null,
+    nothingReceipt: null,
     ecgHistory: new Array(48).fill(0),
 
     feed: [],
@@ -223,6 +225,7 @@ export function hydrateState(saved: Partial<GameState>): GameState {
     windows: { ...createInitialWindows(), ...(saved.windows || {}) },
     strategy: readStrategy(saved.strategy),
     memeDesk: readMemeDesk(saved.memeDesk),
+    nothingReceipt: readNothingReceipt(saved.nothingReceipt),
     postPlay: readPostPlay(saved.postPlay, saved.strategy?.shipped),
     daily: readDaily(saved.daily),
     inheritance: saved.daily ? null : readInheritance(saved.inheritance),
@@ -516,7 +519,7 @@ export function recomputeDerived(state: GameState, projection = false) {
   if (hasRelic(state, 'chud_hands')) mrrMult *= 1 + state.nothingWins * 0.04;
   if (hasPerk(state, 'dark_grift')) mrrMult *= 1.5;
   if (state.mutinyOutcome === 'revshare') mrrMult *= 0.85;
-  if (state.panicTimer > 0) mrrMult *= hasRelic(state, 'panic_merchant') ? 4 : 3;
+  if (state.panicTimer > 0) mrrMult *= marketTerms(state).panicRevenue;
 
   if (state.outlet === 'affiliate') mrrMult *= 1.35;
   else if (state.outlet === 'pdf997') {
@@ -1264,17 +1267,13 @@ export function triggerBreakingHeadline(state: GameState) {
 }
 
 export function triggerControlledPanic(state: GameState) {
-  let cost = 35;
-  if (state.classId === 'oracle') cost *= 0.5;
-  if (hasRelic(state, 'panic_merchant')) cost += 15;
-  if (hasPerk(state, 'house_panic')) cost *= 0.65;
-  cost = Math.round(cost);
+  const {panicCost:cost,panicSeconds}=marketTerms(state);
   if (state.cred < cost || state.panicCooldown > 0) {
     sfxError();
     return;
   }
   state.cred -= cost;
-  state.panicTimer = hasRelic(state, 'panic_merchant') ? 24 : 12;
+  state.panicTimer = panicSeconds;
   state.panicCooldown = (state.upgrades.chud_ledger ? 28 : 40) * (hasPerk(state, 'house_panic') ? 0.5 : 1);
   triggerBreakingHeadline(state);
   unlockAchievement(state, 'panic_1');
@@ -1286,7 +1285,7 @@ export function placeNothingBet(state: GameState, side: 'nothing' | 'something',
     sfxError();
     return;
   }
-  const stake = Math.max(10, state.mrr * stakePct);
+  const stake = marketStake(state.mrr,stakePct);
   state.mrr -= stake;
   state.openBet = {
     id: `bet_${Date.now()}`,
@@ -1305,14 +1304,13 @@ function resolveNothingBet(state: GameState) {
   if (!bet) return;
   state.openBet = null;
 
-  const anomalyChance = hasPerk(state, 'house_rig') ? 0.02 : 0.002;
-  const somethingActuallyHappened = nextRand(state) < anomalyChance;
+  const {somethingOdds,nothingPayout}=marketTerms(state);
+  const somethingActuallyHappened = nextRand(state) < somethingOdds;
+  const actual=somethingActuallyHappened?'something':'nothing';
+  const payout=bet.side===actual?bet.stake*(actual==='nothing'?nothingPayout:100):0;
+  state.nothingReceipt={side:bet.side,actual,headline:bet.headline,stake:bet.stake,payout};
 
   if (bet.side === 'nothing' && !somethingActuallyHappened) {
-    let payoutMult = state.classId === 'oracle' ? 1.18 : 1.08;
-    if (state.upgrades.chud_ledger) payoutMult += 0.08;
-    if (hasPerk(state, 'house_chud')) payoutMult += 0.06;
-    const payout = bet.stake * payoutMult;
     state.mrr += payout;
     state.nothingWins++;
     state.chudStreak++;
@@ -1324,7 +1322,6 @@ function resolveNothingBet(state: GameState) {
     pushToast(state, '0.00% — NOTHING HAPPENED', `Paid ${Math.floor(payout)} MRR. Streak: ${state.chudStreak}`, 'unlock');
     setSloppy(state, 'cool', pick(state, SLOPPY_QUIPS.nothing), 8);
   } else if (bet.side === 'something' && somethingActuallyHappened) {
-    const payout = bet.stake * 100;
     state.mrr += payout;
     state.somethingWon = true;
     unlockAchievement(state, 'something_happened');
@@ -1565,6 +1562,7 @@ export function grantRetentionBuff(state: GameState, score: number) {
   const bonus = Math.max(100, score * Math.max(25, state.slopPerClick * 6));
   state.slop += bonus;
   state.totalSlop += bonus;
+  state.meta.lifetimeSlop += bonus;
   unlockAchievement(state, 'subway_1');
   sfxCrit();
   pushToast(state, 'SUBWAY RETENTION +50%', `Dodged boredom for ${score} pts! +${Math.floor(bonus)} Slop.`, 'unlock');

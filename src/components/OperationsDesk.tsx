@@ -10,19 +10,6 @@ export function OperationsDesk({s}:{s:GameState}) {
   const ticket = x.order, offer = currentOrder(s), shown = ticket ?? offer;
   const left = ticket ? Math.max(0,Math.ceil(ticket.endsAt-s.playTimeSec)) : 0;
   return <div className="ops-desk">
-    {x.report && <p className="ops-report" role="status">{x.report}</p>}
-    {(state.incident || state.bypass || x.pressure > 2) && <section className="shift-paper ops-alert" aria-label="Press status">
-      <header><small>MAINTENANCE / {state.incident?'FAULT':'WATCH'}</small><strong>{state.incident?'Press offline':state.bypass?'Review bypassed':'Press overheating'}</strong></header>
-      {state.incident && x.incident ? <>
-        <p>Generate is down to 32% capacity. Automatic repair in {Math.ceil(x.incident.endsAt-s.playTimeSec)}s.</p>
-        <div className="ops-choices">
-          <button className="win-btn" disabled={x.incident.shed} onClick={()=>act({kind:'recover',mode:'shed'})}>Shed load<span>Overclock off · 3s reboot</span></button>
-          <button className="win-btn" disabled={s.mrr<REPAIR_PRICE} onClick={()=>act({kind:'recover',mode:'repair'})}>Pay overtime<span>Instant repair · {fmtMoney(REPAIR_PRICE)}</span></button>
-          <button className="win-btn" onClick={()=>act({kind:'recover',mode:'bypass'})}>Bypass review<span>Fast but half unreviewed for 14s</span></button>
-        </div>
-      </>:<><p>{state.bypass?'Unreviewed lots earn less, add heat, and never count for an order.':'Reduce heat or turn off overclock to avoid a shutdown.'}</p>
-        {!state.bypass && <progress aria-label="Press heat stress" value={x.pressure} max={100}/>}</>}
-    </section>}
     <section className="shift-paper" aria-label="Rush orders">
       <header><small>DISPATCH / {ticket?'SIGNED':offer?'NEW OFFER':'INBOX'}</small><strong>Rush orders</strong></header>
       {shown ? <>
@@ -37,6 +24,19 @@ export function OperationsDesk({s}:{s:GameState}) {
       </>:<p>{s.era<1?'First contract arrives in the Indie Hacker era.':`No offer yet · next in ${Math.max(1,Math.ceil(x.nextOrder-s.playTimeSec))}s.`}</p>}
       <small>{x.wins} delivered · {x.losses} missed · {Math.floor(x.badShipped)} unreviewed shipped</small>
     </section>
+    {x.report && <p className="ops-report" role="status">{x.report}</p>}
+    {(state.incident || state.bypass || x.pressure > 2) && <section className="shift-paper ops-alert" aria-label="Press status">
+      <header><small>MAINTENANCE / {state.incident?'FAULT':'WATCH'}</small><strong>{state.incident?'Press offline':state.bypass?'Review bypassed':'Press overheating'}</strong></header>
+      {state.incident && x.incident ? <>
+        <p>Generate is down to 32% capacity. Automatic repair in {Math.ceil(x.incident.endsAt-s.playTimeSec)}s.</p>
+        <div className="ops-choices">
+          <button className="win-btn" disabled={x.incident.shed} onClick={()=>act({kind:'recover',mode:'shed'})}>Shed load<span>Overclock off · 3s reboot</span></button>
+          <button className="win-btn" disabled={s.mrr<REPAIR_PRICE} onClick={()=>act({kind:'recover',mode:'repair'})}>Pay overtime<span>Instant repair · {fmtMoney(REPAIR_PRICE)}</span></button>
+          <button className="win-btn" onClick={()=>act({kind:'recover',mode:'bypass'})}>Bypass review<span>Fast but half unreviewed for 14s</span></button>
+        </div>
+      </>:<><p>{state.bypass?'Unreviewed lots earn less, add heat, and never count for an order.':'Reduce heat or turn off overclock to avoid a shutdown.'}</p>
+        {!state.bypass && <progress aria-label="Press heat stress" value={x.pressure} max={100}/>}</>}
+    </section>}
     <RivalReport s={s}/>
     <section className="shift-paper" aria-label="Floor construction">
       <header><small>WORK ORDER / BOLT TO FLOOR</small><strong>Floor projects</strong></header>

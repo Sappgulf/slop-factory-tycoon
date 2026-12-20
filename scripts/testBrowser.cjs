@@ -151,7 +151,10 @@ async function eachPage(browser, options, test) {
         if (!mobile) await button(p, 'CAM').click();
         const desk = p.locator('.shift-desk:visible');
         await desk.getByRole('button', { name: 'Ops', exact: true }).click();
-        await desk.getByRole('button', { name: 'Take order' }).click();
+        const rush=desk.getByRole('region',{name:'Rush orders'});
+        await rush.getByRole('button', { name: 'Take order' }).click();
+        await rush.getByRole('progressbar',{name:'Reviewed shipments toward order'}).waitFor();
+        assert((await readSave(p)).strategy.operations.order,'order must be signed before simulating the deadline');
         await p.clock.runFor(8200);
         await desk.getByText('Press offline', { exact: true }).waitFor();
         await screenshot(p, engine.name() + '-ops-fault');

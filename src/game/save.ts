@@ -1,6 +1,6 @@
 import { readDaily } from './challenges';
 import { CLASSES, RELICS, TIMELINES } from './data/classes';
-import { GameState } from './types';
+import { WINDOW_IDS, type GameState } from './types';
 
 const SAVE_KEY = 'slop_factory_tycoon_v1';
 const DAILY_SAVE_KEY = SAVE_KEY + '_daily';
@@ -17,6 +17,23 @@ export const RECOVERED_SAVE_MESSAGE = 'The latest save couldn’t be read. Your 
 
 function record(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+const strings = (rec: Record<string, unknown>, keys: readonly string[]) =>
+  keys.every(key => typeof rec[key] === 'string');
+const numbers = (rec: Record<string, unknown>, keys: readonly string[]) =>
+  keys.every(key => typeof rec[key] === 'number' && Number.isFinite(rec[key]));
+const flavors = ['rage', 'grindset', 'wholesome', 'doomer', 'brainrot'];
+const windowId = (id: unknown) => WINDOW_IDS.some(key => key === id);
+
+function saveRow(key: 'feed'|'dms'|'wiki', value: unknown): boolean {
+  if (!record(value)) return false;
+  if (key==='feed') return strings(value,['id','handle','text','tag']) &&
+    Array.isArray(value.replies) && value.replies.every(r=>record(r)&&strings(r,['id','handle','text']));
+  if (key==='dms') return strings(value,['id','from','role','subject','body']) &&
+    record(value.choiceA) && strings(value.choiceA,['label','effectDesc','kind']) &&
+    record(value.choiceB) && strings(value.choiceB,['label','effectDesc','kind']);
+  return strings(value,['id','title','year','summary','citation']);
 }
 
 function parseSave(raw: string | null): Partial<GameState> | null {
@@ -43,14 +60,23 @@ function parseSave(raw: string | null): Partial<GameState> | null {
         if (list !== undefined && (!Array.isArray(list) || list.some((x) => typeof x !== 'string'))) return null;
       }
     }
-    if (s.windows !== undefined && (!record(s.windows) || Object.values(s.windows).some((w) => !record(w)))) return null;
+    if (s.mobileTab !== undefined && !windowId(s.mobileTab)) return null;
+    if (s.windows !== undefined && (!record(s.windows) || !Object.entries(s.windows).every(([key,w]) =>
+      windowId(key) && record(w) && w.id === key && typeof w.title === 'string' &&
+      numbers(w,['x','y','w','h','z']) && Number(w.w)>0 && Number(w.h)>0 &&
+      typeof w.open==='boolean' && typeof w.minimized==='boolean'))) return null;
+    if (s.mrrHistory !== undefined && (!Array.isArray(s.mrrHistory) ||
+      !s.mrrHistory.every(value=>typeof value==='number'&&Number.isFinite(value)))) return null;
+    if (s.weather !== undefined && (!record(s.weather) || !strings(s.weather,['name','desc','favored','hated']) ||
+      !flavors.includes(String(s.weather.favored)) || !flavors.includes(String(s.weather.hated)) ||
+      !numbers(s.weather,['mult','timeLeft']))) return null;
     const knownRelic = (id: unknown) => RELICS.some((r) => r.id === id);
     if (s.relics !== undefined && (!Array.isArray(s.relics) || !s.relics.every(knownRelic))) return null;
     if (s.relicDraftQueue !== undefined && (!Array.isArray(s.relicDraftQueue) ||
       !s.relicDraftQueue.every((offer) => Array.isArray(offer) && offer.length > 0 && offer.every(knownRelic)))) return null;
-    for (const key of ['feed', 'dms', 'wiki']) {
+    for (const key of ['feed', 'dms', 'wiki'] as const) {
       const list = s[key];
-      if (list !== undefined && (!Array.isArray(list) || list.some((v) => !record(v)))) return null;
+      if (list !== undefined && (!Array.isArray(list) || list.some((v) => !saveRow(key,v)))) return null;
     }
     return s as Partial<GameState>;
   } catch {

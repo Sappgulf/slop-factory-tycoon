@@ -140,6 +140,9 @@ body,
   .win-btn {
     min-height: 28px;
   }
+  .win-btn.subway-action {
+    min-height: 44px;
+  }
   .os-safe-bottom {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }

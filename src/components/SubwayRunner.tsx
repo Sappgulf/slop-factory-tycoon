@@ -56,10 +56,10 @@ export function SubwayRunner({
   }, [obstacles, lane, done]);
 
   return (
-    <div className="win-outset w-[236px] fixed left-1/2 -translate-x-1/2 md:left-4 md:translate-x-0 bottom-14 md:bottom-12 z-[1250] p-1 shadow-[5px_5px_0_rgba(0,0,0,0.55)]">
+    <div role="region" aria-label="Subway Focus" className="win-outset w-[236px] fixed left-1/2 -translate-x-1/2 md:left-4 md:translate-x-0 bottom-14 md:bottom-12 z-[1250] p-1 shadow-[5px_5px_0_rgba(0,0,0,0.55)]">
       <div className="win-titlebar">
         <span>SUBWAY_FOCUS.EXE</span>
-        <button onClick={onClose} className="win-btn w-4 h-3.5 text-[9px] leading-none">
+        <button onClick={onClose} aria-label="Close Subway Focus" className="win-btn w-4 h-3.5 text-[9px] leading-none">
           ×
         </button>
       </div>
@@ -85,6 +85,7 @@ export function SubwayRunner({
             </div>
           ))}
           <div
+            role="img" aria-label={'Runner in '+['left','center','right'][lane]+' lane'}
             className="absolute bottom-2 text-[22px] leading-none -translate-x-1/2 transition-all duration-75"
             style={{ left: `${lane * 33.33 + 16.66}%` }}
           >
@@ -98,15 +99,15 @@ export function SubwayRunner({
               onFinish(score);
               onClose();
             }}
-            className="win-btn win-btn-ok py-1 text-[10px]"
+            className="win-btn win-btn-ok subway-action py-1 text-[10px]"
           >
             CLAIM +50% RETENTION ({score})
           </button>
         ) : (
           <div className="grid grid-cols-3 gap-1">
-            <button onClick={() => setLane(0)} className="win-btn py-0.5 text-[10px]">◀</button>
-            <button onClick={() => setLane(1)} className="win-btn py-0.5 text-[10px]">●</button>
-            <button onClick={() => setLane(2)} className="win-btn py-0.5 text-[10px]">▶</button>
+            <button onClick={() => setLane(0)} aria-label="Left lane" aria-pressed={lane===0} className="win-btn subway-action py-0.5 text-[10px]">◀</button>
+            <button onClick={() => setLane(1)} aria-label="Center lane" aria-pressed={lane===1} className="win-btn subway-action py-0.5 text-[10px]">●</button>
+            <button onClick={() => setLane(2)} aria-label="Right lane" aria-pressed={lane===2} className="win-btn subway-action py-0.5 text-[10px]">▶</button>
           </div>
         )}
       </div>

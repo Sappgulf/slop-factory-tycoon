@@ -1,3 +1,4 @@
+import './nothingDeskSuite';
 import './crewJobsSuite';
 import './originalLoopSuite';
 import './memeSuite';
@@ -160,7 +161,9 @@ runTest('Human alert drown, Captcha, VC Bingo, Ad Popup & Subway buff', () => {
   assert.equal(s.adPopups.length, 0);
   assert.ok(s.meta.achievements.includes('ad_looter'));
 
+  const preRetentionLife=s.meta.lifetimeSlop, preRetentionSlop=s.slop;
   grantRetentionBuff(s, 40);
+  assert.equal(s.meta.lifetimeSlop-preRetentionLife,s.slop-preRetentionSlop);
   assert.ok(s.retentionBuffTimer >= 30);
   assert.ok(s.meta.achievements.includes('subway_1'));
 });
@@ -292,6 +295,18 @@ runTest('A corrupt save falls back to the previous valid checkpoint; reset clear
   assert.equal(loadGame()?.clicks, 23);
   assert.equal(importSaveString(btoa('[]')), null);
   assert.equal(importSaveString(btoa(JSON.stringify({ version: 1, seed: 'x', needsClassPick: false, clicks: -5 }))), null);
+  const baseline = { version: 1, seed: 'x', needsClassPick: false };
+  const encode = (v: object) => btoa(JSON.stringify({...baseline,...v}));
+  for(const bad of [
+    {feed:[{}]},
+    {feed:[{id:'post',handle:'@real',text:'saved post',replies:[null]}]},
+    {dms:[{id:'old_note',subject:'Lost options'}]},
+    {windows:{notepad:{id:'notepad',title:42}}},
+    {mrrHistory:{}},
+    {weather:{name:'Tuesday'}},
+  ]) assert.equal(importSaveString(encode(bad)),null,JSON.stringify(bad));
+  assert(importSaveString(encode({feed:[],wiki:[],dms:[]})),'minimal old save remains valid');
+
   clearSave();
   assert.equal(loadGame(), null);
   delete (globalThis as {localStorage?: unknown}).localStorage;

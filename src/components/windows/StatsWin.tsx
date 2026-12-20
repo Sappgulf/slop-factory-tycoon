@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ACHIEVEMENTS } from '../../game/data/achievements';
 import { CLASSES, TIMELINES } from '../../game/data/classes';
 import { getSlopWrappedText } from '../../game/engine';
@@ -14,6 +15,14 @@ export function StatsWin({
   const cls = CLASSES.find((c) => c.id === s.classId);
   const tl = TIMELINES.find((t) => t.id === s.timelineId);
   const wrapped = getSlopWrappedText(s);
+  const [copy,setCopy]=useState<'none'|'copied'|'fallback'>('none');
+  async function tryCopy(){
+    try{
+      await navigator.clipboard.writeText(wrapped);
+      setCopy('copied');
+      onCopyWrapped();
+    }catch{setCopy('fallback');}
+  }
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-1.5 p-1.5 bg-[#c0c0c0] win-scroll">
@@ -40,14 +49,16 @@ export function StatsWin({
         {wrapped}
       </pre>
       <button
-        onClick={() => {
-          navigator.clipboard?.writeText(wrapped).catch(() => {});
-          onCopyWrapped();
-        }}
+        onClick={tryCopy}
         className="win-btn win-btn-ok py-1.5 text-[10px]"
       >
-        {s.wrappedCopied ? '✓ COPIED TO CLIPBOARD!' : 'COPY SHAREABLE WRAPPED'}
+        {copy==='copied'?'✓ COPIED TO CLIPBOARD!':'COPY SHAREABLE WRAPPED'}
       </button>
+      {copy==='fallback'&&<div>
+        <p role="status">Clipboard unavailable. Select and copy the receipt below.</p>
+        <textarea readOnly aria-label="Copyable Slop Wrapped" value={wrapped} rows={4}
+          onFocus={e=>e.currentTarget.select()} className="win-inset bg-white p-1 w-full text-[9px] win-mono"/>
+      </div>}
     </div>
   );
 }
