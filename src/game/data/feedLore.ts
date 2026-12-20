@@ -24,20 +24,6 @@ const line = (handle: string, faction: FactionId, text: string): CastLine => ({ 
  */
 export const FEED_STORIES: readonly FeedStory[] = [
   {
-    handle: '@egg_jpeg', faction: 'grifter', tone: 'brainrot', from: 0, through: 2,
-    text: 'I posted one photo of an egg and woke up to “strategic partnership opportunity.” man it is breakfast',
-    replies: [
-      line('@4am_cold_plunge', 'grindset', 'The egg shipped with no roadmap and still cracked the market. What is your excuse?'),
-      line('@well_actually', 'pedant', 'Zoomed in. This is the same egg from Tuesday. You have been reheating the content.'),
-      line('@egg_jpeg', 'grifter', 'what were you doing in tuesday'),
-    ],
-    followup: {
-      fact: 'UPDATE: Community Note says the egg predates the announcement. That makes this an anniversary edition.',
-      amplify: 'we hit 10k. the egg is hiring a chief of staff',
-      ratio: 'lost the ratio. the egg has elected to spend more time in the refrigerator.',
-    },
-  },
-  {
     handle: '@cursor_expert', faction: 'pedant', tone: 'grindset', from: 0, through: 2,
     text: 'NEW COURSE: how to move your mouse in a way that suggests generational wealth. Lesson one is a screenshot of my wrist.',
     replies: [

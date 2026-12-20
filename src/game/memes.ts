@@ -1,8 +1,9 @@
 import type { FeedPost, GameState } from './types';
 import { hashSeed } from './rng';
 import { addBatch } from './strategy';
+import { eggTapeStep, isActiveEggPost, readEggTape, resolveEggChoice, type EggChoice } from './data/eggStory';
 
-export const MEMES = {
+const LEGACY_MEMES = {
   receipts: {
     name:'Spreadsheet Cat', label:'RECEIPTS', badge:'SOURCE: TRUST ME (VERIFIED)',
     captions:['SOURCE: TAB 47', 'I HAVE A CELL FOR THAT'],
@@ -22,19 +23,48 @@ export const MEMES = {
     ink:'#383677',
   },
 } as const;
+export const MEMES = {
+  receipts: {
+    ...LEGACY_MEMES.receipts,
+    name:'Cursed Marketplace Listing', label:'LISTING', badge:'LOCAL PICKUP ONLY',
+    captions:['Works if you hold the cord.', 'No lowballs. I know what I have.'],
+    ink:'#3f281e',
+  },
+  deepfried: {
+    ...LEGACY_MEMES.deepfried,
+    name:'Forum Clapback', label:'CLAPBACK', badge:'THREAD LOCKED BY MOD',
+    captions:['Logged in just to be wrong.', 'Read the post. It was one sentence.'],
+    ink:'#3e0f32',
+  },
+  loop: {
+    ...LEGACY_MEMES.loop,
+    name:'Fake Corporate Apology', label:'APOLOGY', badge:'RELEASE IMMEDIATELY',
+    captions:['We hear you. In a separate tab.', 'We regret that this was printable.'],
+    ink:'#263936',
+  },
+} as const;
 export type MemeKind = keyof typeof MEMES;
-export type PostedMeme = { kind:MemeKind; caption:0|1; quote:string; handle:string; trend:boolean };
-export type MemeDeskState = { published:number; trendHits:number; nextAt:number; archive:PostedMeme[] };
+export type PostedMeme = { kind:MemeKind; caption:0|1; quote:string; handle:string; trend:boolean; art?:'poster-v1'; sourceId?:string };
+export type MemeDeskState = { published:number; trendHits:number; nextAt:number; archive:PostedMeme[]; eggTape?:EggChoice[] };
 const kinds=Object.keys(MEMES) as MemeKind[];
+export const memeTemplate = (m:PostedMeme) => m.art==='poster-v1' ? MEMES[m.kind] : LEGACY_MEMES[m.kind];
+export const originalFeedId = (id:string) => id.replace(/(?:_h\d+)+$/, '');
+export function findMemeSource(s:GameState,m:PostedMeme) {
+  return m.sourceId ? s.feed.find(p=>originalFeedId(p.id)===m.sourceId && p.wasRemixed
+    && p.handle.slice(0,80)===m.handle && p.text.slice(0,160)===m.quote) : undefined;
+}
 const finite = (x:unknown) => typeof x==='number' && Number.isFinite(x) && x>=0 ? x : 0;
 export function readMemeDesk(raw?:Partial<MemeDeskState>|null):MemeDeskState {
   return {published:Math.floor(finite(raw?.published)),trendHits:Math.floor(finite(raw?.trendHits)),nextAt:finite(raw?.nextAt),
+    eggTape:readEggTape(raw?.eggTape),
     archive:Array.isArray(raw?.archive) ? raw.archive.slice(0,12).map(readPostedMeme).filter((x):x is PostedMeme=>!!x) : [],
   };
 }
 export function readPostedMeme(raw?:Partial<PostedMeme>|null):PostedMeme|undefined {
   if (!raw?.kind || !kinds.includes(raw.kind) || typeof raw.quote!=='string' || typeof raw.handle!=='string') return undefined;
-  return {kind:raw.kind,caption:raw.caption===1?1:0,quote:raw.quote.slice(0,160),handle:raw.handle.slice(0,80),trend:raw.trend===true};
+  const sourceId=typeof raw.sourceId==='string' && /^[a-zA-Z0-9_:-]{1,160}$/.test(raw.sourceId) ? originalFeedId(raw.sourceId) : '';
+  return {kind:raw.kind,caption:raw.caption===1?1:0,quote:raw.quote.slice(0,160),handle:raw.handle.slice(0,80),trend:raw.trend===true,
+    ...(raw.art==='poster-v1'?{art:raw.art}:{}),...(sourceId?{sourceId}:{})};
 }
 export const FLASH_PERIOD=36;
 const FLASHES = [
@@ -60,6 +90,7 @@ export function memeLots(s:GameState,kind:MemeKind){return (kind==='deepfried'?2
 
 export function memeGate(s:GameState,p:FeedPost|undefined,kind:MemeKind):string|null {
   if (!p || p.meme || p.wasRemixed) return 'Pick an unremixed source post.';
+  if (eggTapeStep(p)!==null && !isActiveEggPost(s,p)) return 'This chapter already has an ending.';
   if (s.needsClassPick || s.ending || s.daily?.result || s.activeModal || s.miniGame.type!=='none' || s.relicDraftQueue.length) return 'Finish the open game prompt first.';
   if (s.memeDesk.nextAt>s.playTimeSec) return `Press cools down in ${Math.ceil(s.memeDesk.nextAt-s.playTimeSec)}s.`;
   if ((kind==='deepfried'?s.strategy.queue[3]:s.strategy.queue[0])+memeLots(s,kind)>12+1e-8) return kind==='deepfried'?'The freight dock is full.':'Intake is full. Let the belt move.';
@@ -67,13 +98,15 @@ export function memeGate(s:GameState,p:FeedPost|undefined,kind:MemeKind):string|
 }
 
 export function memeShareText(m:PostedMeme):string {
-  return `SLOP FORUMS / ${MEMES[m.kind].name}\n${MEMES[m.kind].captions[m.caption]}\n> ${m.quote}\nFiled under: ${MEMES[m.kind].badge}`;
+  const def=memeTemplate(m);
+  return `SLOP FORUMS / ${def.name}\n${def.captions[m.caption]}\n> ${m.quote}\nFiled under: ${def.badge}`;
 }
 
 export function postMeme(s:GameState, id:string, kind:MemeKind, caption:0|1=0):boolean {
   if(!kinds.includes(kind)||(caption!==0&&caption!==1)) return false;
   const source=s.feed.find(p=>p.id===id);
   if(!source||memeGate(s,source,kind))return false;
+  const egg=isActiveEggPost(s,source);
   const trend=currentTrend(s).kind===kind;
   const count=memeLots(s,kind);
   if(kind==='deepfried'){
@@ -81,17 +114,18 @@ export function postMeme(s:GameState, id:string, kind:MemeKind, caption:0|1=0):b
     s.strategy.queue[3]+=n;
     s.strategy.operations.dirtyAtDock+=n;
     s.heat=Math.min(100,s.heat+8);
-    const slop=Math.max(10,s.slopPerClick*3);
+    const slop=egg?10:Math.max(10,s.slopPerClick*3);
     s.slop+=slop;s.totalSlop+=slop;s.meta.lifetimeSlop+=slop;
   }else{
     addBatch(s,count,kind==='receipts'?'humans':'bot_loop');
     if(kind==='receipts')s.heat=Math.max(0,s.heat-2);
   }
-  source.wasRemixed=true;
+  if(egg)resolveEggChoice(s,source,'remix');
+  else source.wasRemixed=true;
   s.memeDesk.published++;
   s.memeDesk.trendHits+=Number(trend);
   s.memeDesk.nextAt=s.playTimeSec+7;
-  const data:PostedMeme={kind,caption,quote:source.text.slice(0,160),handle:source.handle,trend};
+  const data:PostedMeme={kind,caption,quote:source.text.slice(0,160),handle:source.handle.slice(0,80),trend,art:'poster-v1',sourceId:originalFeedId(source.id)};
   s.memeDesk.archive.unshift(data);
   s.memeDesk.archive.length=Math.min(12,s.memeDesk.archive.length);
   s.feed.unshift({

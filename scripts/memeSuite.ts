@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createInitialState, hydrateState } from '../src/game/engine';
-import { postMeme, currentTrend, currentFlash, FLASH_PERIOD } from '../src/game/memes';
+import { postMeme, currentTrend, currentFlash, FLASH_PERIOD, findMemeSource, memeShareText, readPostedMeme } from '../src/game/memes';
 import { stepFloor } from '../src/game/strategy';
 
 const fresh = () => createInitialState(undefined,{seed:'TINIEST-WEBSITE',skipClassPick:true});
@@ -18,6 +18,19 @@ const fresh = () => createInitialState(undefined,{seed:'TINIEST-WEBSITE',skipCla
   assert.equal(copy.memeDesk.archive[0].kind,'receipts');
   assert.equal(copy.feed[0].meme?.kind,'receipts');
   assert(copy.feed.find(x=>x.handle===p.handle)?.wasRemixed);
+  const poster=copy.memeDesk.archive[0];
+  assert.equal(poster.art,'poster-v1');
+  assert.match(memeShareText(poster),/Cursed Marketplace Listing/);
+  const found=findMemeSource(copy,poster);
+  assert(found?.id.endsWith('_h1'));
+  copy.feed.splice(1,1);
+  copy.feed.push({...p,id:'unrelated_duplicate'});
+  assert.equal(findMemeSource(copy,poster),undefined,'same quote in another post is not exact');
+  const old=readPostedMeme({kind:'receipts',caption:1,quote:'legible',handle:'@old',trend:true})!;
+  assert.equal(old.art,undefined);
+  assert.equal(old.sourceId,undefined);
+  assert.match(memeShareText(old),/I HAVE A CELL FOR THAT/);
+  assert.match(memeShareText(old),/Spreadsheet Cat/);
 }
 {
   const s=fresh(),p=s.feed[0];

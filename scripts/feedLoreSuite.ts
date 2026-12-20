@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { clickGenerate, createDailyRun, createInitialState, hydrateState, postInteraction, resolveDM, stepSimulation } from '../src/game/engine';
 import { spawnDM, spawnFeedPost } from '../src/game/feedGenerator';
 import { EDITORIAL_DMS } from '../src/game/data/feedContent';
+import { postMeme } from '../src/game/memes';
+import { eggTapeStep, isActiveEggPost, type EggChoice } from '../src/game/data/eggStory';
 import { FEED_STORIES } from '../src/game/data/feedLore';
 import type { GameState } from '../src/game/types';
 
@@ -18,20 +20,64 @@ const publish = (s: GameState) => { const p=spawnFeedPost(s); s.feed.unshift(p);
   assert.deepEqual(original?.replies.map(r=>r.revealed),[true,false,false]);
   const readers=s.strategy.readers;
   postInteraction(s,original!.id,'fact');
-  assert(s.strategy.readers>readers,'fact-check is a real gameplay action');
-  // Complete reload before the editor sees the correction.
+  assert.equal(s.strategy.readers,readers+2,'fact-check is a real capped gameplay action');
   const saved=hydrateState(JSON.parse(JSON.stringify(s)));
-  const reaction=publish(saved);
-  assert.equal(reaction.tag,'UPDATE');
-  assert.equal(reaction.handle,'@egg_jpeg_edit');
-  assert.match(reaction.text,/Community Note/);
-  assert.notEqual(publish(saved).handle,'@egg_jpeg_edit');
+  assert.equal(saved.memeDesk.eggTape?.[0],'fact');
+  assert.match(saved.feed.find(x=>eggTapeStep(x)===1)!.text,/found that the egg already existed/);
+  assert.notEqual(eggTapeStep(publish(saved)),1,'cannot print the same chapter again on refresh');
 }
-for (const [action, word] of [['amplify','chief of staff'],['ratio','refrigerator']] as const) {
+
+const actions=['amplify','remix','fact'] as const;
+const run = (s:GameState, id:string, action:EggChoice) => {
+  if(action==='remix') {
+    s.playTimeSec+=8; s.strategy.queue[0]=0; s.strategy.queue[3]=0;
+    return postMeme(s,id,'deepfried');
+  }
+  postInteraction(s,id,action);
+};
+for (const action of actions) {
+  let s=boot();
+  s.slopPerClick=90_000;
+  publish(s);
+  const variants=new Set<string>();
+  // At each chapter independently, all three actions lead to authored alternatives.
+  for(let step=0;step<4;step++){
+    const options=new Set<string>();
+    const baseline=JSON.stringify(s);
+    for(const choice of actions){
+      const tmp=hydrateState(JSON.parse(baseline));
+      const id=tmp.feed.find(p=>isActiveEggPost(tmp,p))!.id;
+      const [slop,cred,readers]=[tmp.slop,tmp.cred,tmp.strategy.readers];
+      run(tmp,id,choice);
+      assert.equal(tmp.slop-slop,choice==='amplify'?12:choice==='remix'?10:0);
+      assert.equal(tmp.cred-cred,choice==='fact'?5:choice==='remix'?4:0);
+      assert.equal(tmp.strategy.readers-readers,choice==='fact'?2:0);
+      const next=tmp.feed.find(p=>eggTapeStep(p)===step+1)!;
+      assert(next && next.text, 'follow-up appears immediately');
+      options.add(next.text);
+      const after=[tmp.slop,tmp.cred,tmp.strategy.readers];
+      postInteraction(tmp,id,'amplify');
+      postInteraction(tmp,id,'fact');
+      assert(!postMeme(tmp,id,'deepfried'));
+      assert.deepEqual([tmp.slop,tmp.cred,tmp.strategy.readers],after,'chosen topic never pays twice');
+      if(choice===action){s=hydrateState(JSON.parse(JSON.stringify(tmp)));variants.add(next.tag);}
+    }
+    assert.equal(options.size,3,'each move changes what gets posted');
+  }
+  assert.deepEqual([...variants],['STARTUP','COMMUNITY NOTE','PAID COURSE','AFTERWORD']);
+  assert.deepEqual(s.memeDesk.eggTape,[action,action,action,action]);
+  s.feed=[];
+  for(let j=0;j<20;j++)assert.equal(eggTapeStep(publish(s)),null, 'completed saga cannot restart if posts scroll off');
+}
+{
   const s=boot();
   const p=publish(s);
-  postInteraction(s,p.id,action);
-  assert(publish(s).text.includes(word));
+  s.strategy.queue[0]=12;
+  assert(!postMeme(s,p.id,'receipts'));
+  assert(isActiveEggPost(s,p),'failed print does not select an outcome');
+  postInteraction(s,p.id,'amplify');
+  s.feed=[];
+  assert.equal(eggTapeStep(publish(s)),1,'scrolling out of a live chapter can recover that chapter');
 }
 {
   const a=boot('same clock'), b=boot('same clock');
@@ -81,6 +127,16 @@ for (const [action, word] of [['amplify','chief of staff'],['ratio','refrigerato
   }
   assert(leak);
   assert.match(leak.text,/has its tomato back/);
+}
+
+for(const action of ['amplify','fact','ratio'] as const){
+  const s=boot('non-egg thread');
+  s.era=2;
+  const base=FEED_STORIES[0];
+  const post={...spawnFeedPost(s,{customHandle:base.handle,customText:base.text}),tag:'THREAD'};
+  s.feed.unshift(post);
+  postInteraction(s,post.id,action);
+  assert.equal(publish(s).text,base.followup[action]);
 }
 
 for(const story of FEED_STORIES) {

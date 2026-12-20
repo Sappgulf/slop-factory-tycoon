@@ -34,3 +34,18 @@
 }
 
 .meme-share-row{display:flex;flex-wrap:wrap;gap:3px}.meme-share-row .meme-share{flex:1}
+.meme-entry:focus{outline:2px solid #125774;outline-offset:-2px}
+.meme-entry.egg-tape-entry{border-left:3px solid #9b6a20}
+.egg-tape-kicker{color:#694014;font:800 9px/1.3 ui-monospace,Menlo,monospace;margin:3px 0 4px;letter-spacing:.035em}
+.egg-choices{border-top:1px dashed #a38a58;margin-top:6px;padding-top:4px}
+.egg-choices p{color:#604a27;font-size:10px}
+.egg-choices>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:3px}
+.egg-choices button{font-weight:800;display:grid;align-items:center;gap:1px;padding:4px 2px;font-size:10px;background:#fff0c6}
+.egg-choices button small{font-weight:700;color:#694014;font-size:9px}
+.meme-poster-card{width:100%;max-width:660px;justify-self:center}
+.meme-art.meme-poster{height:auto;max-height:none}
+.meme-poster-card .meme-share-row{padding:3px 1px}
+@media (min-width:700px) and (pointer:fine){
+ .meme-poster-card figcaption{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+@media(pointer:coarse){.egg-choices button{min-height:44px}}

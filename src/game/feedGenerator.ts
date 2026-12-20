@@ -11,6 +11,7 @@ import {
   WIKI_TEMPLATES,
 } from './data/feedContent';
 import { hashSeed, pick, nextRand } from './rng';
+import { pendingEggPost } from './data/eggStory';
 import { FEED_STORIES, type CastLine, type Reaction } from './data/feedLore';
 import { DMMessage, FactionId, FeedPost, FeedReply, FlavorMix, GameState, WikiEntry } from './types';
 
@@ -125,10 +126,6 @@ function selectDrop(s: GameState, forceTone?: keyof FlavorMix): FeedDrop | null 
   }
   if (dispatch && !recent.some(p => p.handle === dispatch.handle) && (ops.incident || ops.poach || salt % 4 === 0)) return dispatch;
 
-  if (s.feed.length <= 1 && s.era === 0) {
-    const first = FEED_STORIES[0];
-    return { ...first, tag: 'THREAD' };
-  }
   if (salt % 100 >= 43) return null;
   const stories = FEED_STORIES.filter(x =>
     s.era >= x.from && s.era <= x.through && (!forceTone || x.tone === forceTone)
@@ -212,6 +209,11 @@ export function spawnFeedPost(
   const drop = !opts?.customText && !opts?.customHandle && !opts?.forceHuman && !opts?.forceMeta &&
     (!useMeta || state.feed.length <= 1) ? selectDrop(state, opts?.forceTone) : null;
   const likes = state.era === 0 && !opts?.customText ? Math.floor(1 + nextRand(state) * 3) : baseLikes;
+  if (!opts?.customText && !opts?.customHandle && !opts?.forceHuman && !opts?.forceMeta &&
+      !state.daily && (state.era === 0 && state.feed.every(p=>p.handle==='@mom_real' || p.id.startsWith('house_')) || !drop && !useMeta)) {
+    const egg = pendingEggPost(state);
+    if (egg) return egg;
+  }
   if (drop) return {
     id:`p_${uid}`, handle:drop.handle, text:drop.text, avatar:drop.tag==='UPDATE'?'↳':drop.tag==='LIVE'?'📡':'🗯️',
     tag:drop.tag, faction:drop.faction, likes, timestamp:Date.now(), createdAt:state.playTimeSec,

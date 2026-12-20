@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MemeArchive, MemeCard, MemeDesk, WireBanner } from '../MemeDesk';
 import '../../memes.css';
 import { fmt } from '../../game/format';
 import { GameState } from '../../game/types';
+import { EGG_REWARD, eggChoiceLabel, eggTapeStep, isActiveEggPost } from '../../game/data/eggStory';
+import { useGameStore } from '../../game/store';
+import { findMemeSource, type PostedMeme } from '../../game/memes';
 
 export function ForumsWin({
   s,
@@ -15,7 +18,42 @@ export function ForumsWin({
 }) {
   const [tab,setTab]=useState<'feed'|'press'|'folder'>('feed');
   const [selected,setSelected]=useState<string|null>(null);
-  const [printed,setPrinted]=useState(false);
+  const [notice,setNotice]=useState('');
+  const [sourceJump,setSourceJump]=useState<string|null>(null);
+  const list=useRef<HTMLDivElement>(null);
+  const sequence=s.memeDesk.eggTape??[];
+  const tapeLocked=s.needsClassPick || !!s.ending || !!s.daily?.result || !!s.activeModal || s.miniGame.type!=='none' || s.relicDraftQueue.length>0;
+
+  useEffect(()=>{
+    if(tab!=='feed'||!sourceJump)return;
+    const target=Array.from(list.current?.querySelectorAll<HTMLElement>('[data-feed-post]')??[])
+      .find(node=>node.dataset.feedPost===sourceJump);
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'nearest'});
+    if(!target)setNotice('That original scrolled out of the live feed. The quote is still saved in your Folder.');
+    setSourceJump(null);
+  },[sourceJump,tab]);
+
+  function navigate(next:typeof tab){
+    setNotice('');setTab(next);
+    if(next==='press')setSelected(null);
+  }
+
+  function chooseEgg(postId:string, action:'amplify'|'fact'){
+    onFeedAct(postId,action);
+    const live=useGameStore.getState().s;
+    if((live.memeDesk.eggTape?.length??0)<=sequence.length)return;
+    const next=live.feed.find(p=>eggTapeStep(p)===sequence.length+1);
+    if(next)setSourceJump(next.id);
+    setNotice(`${action==='amplify'?'Boosted':'Fact-checked'} · ${EGG_REWARD[action]}`);
+  }
+
+  function goToOriginal(m:PostedMeme){
+    const source=findMemeSource(s,m);
+    if(!source){setNotice('That original scrolled out of the live feed. Its quote is still saved below.');return;}
+    setNotice('Showing the original post.');
+    setTab('feed');setSourceJump(source.id);
+  }
   return (
     <div className="slop-forums flex-1 min-h-0 flex flex-col gap-1 p-1.5">
       {/* Banner */}
@@ -56,21 +94,25 @@ export function ForumsWin({
       )}
 
       <nav className="meme-nav" aria-label="Forums sections">
-        <button className="win-btn" aria-pressed={tab==='feed'} onClick={()=>{setTab('feed');setPrinted(false)}}>Feed</button>
-        <button className="win-btn" aria-pressed={tab==='press'} onClick={()=>setTab('press')}>Meme press</button>
-        <button className="win-btn" aria-pressed={tab==='folder'} onClick={()=>setTab('folder')}>Folder ({s.memeDesk.published})</button>
+        <button className="win-btn" aria-pressed={tab==='feed'} onClick={()=>navigate('feed')}>Feed</button>
+        <button className="win-btn" aria-pressed={tab==='press'} onClick={()=>navigate('press')}>Meme press</button>
+        <button className="win-btn" aria-pressed={tab==='folder'} onClick={()=>navigate('folder')}>Folder ({s.memeDesk.published})</button>
       </nav>
-      {printed&&tab==='feed'&&<p className="meme-printed" role="status">Meme published · check the factory queue.</p>}
+      {notice&&<p className="meme-printed" role="status">{notice}</p>}
       {tab!=='feed' ? <div key={tab} className="flex-1 min-h-0 win-inset win-scroll">
-        {tab==='press'?<MemeDesk s={s} id={selected} onPick={setSelected} onPublished={()=>{setTab('feed');setPrinted(true)}}/>:<MemeArchive s={s}/>}
+        {tab==='press'?<MemeDesk s={s} id={selected} onPick={setSelected} onPublished={egg=>{setTab('feed');setSelected(null);setNotice(egg?'Meme published · the Egg Tape continues below.':'Meme published · check the factory queue.')}}/>:<MemeArchive s={s} onSource={goToOriginal}/>}
       </div> : <>
       {/* Feed List */}
-      <div key="feed" className="meme-feed flex-1 min-h-0 win-inset p-1.5 win-scroll flex flex-col gap-1.5">
+      <div ref={list} key="feed" className="meme-feed flex-1 min-h-0 win-inset p-1.5 win-scroll flex flex-col gap-1.5">
         <WireBanner s={s}/>
-        {s.feed.map((post) => (
+        {s.feed.map((post) => {
+          const step=eggTapeStep(post), egg=isActiveEggPost(s,post), tape=eggChoiceLabel(post,step===null?undefined:sequence[step]);
+          return (
           <article
             key={post.id}
-            className={`meme-entry border p-1.5 text-[11px] leading-snug ${
+            data-feed-post={post.id}
+            tabIndex={-1}
+            className={`meme-entry${tape?' egg-tape-entry':''} border p-1.5 text-[11px] leading-snug ${
               post.isMeta
                 ? 'bg-[#09090b] text-[#4ade80] border-[#22c55e] win-mono'
                 : post.isHuman
@@ -96,6 +138,7 @@ export function ForumsWin({
                 {post.tag}
               </span>
             </div>
+            {tape&&<p className="egg-tape-kicker">{tape}</p>}
             {post.meme?<MemeCard m={post.meme}/>:<div className="break-words">{post.text}</div>}
 
             {/* Delayed Bot Reply Chain */}
@@ -111,10 +154,23 @@ export function ForumsWin({
               </div>
             )}
 
-            {/* Interactive Pills */}
+            {tape?egg&&<div className="egg-choices">
+              <p>Pick a move. Each chapter pays once.</p>
+              <div>
+                <button disabled={tapeLocked} className="win-btn" onClick={()=>chooseEgg(post.id,'amplify')}>
+                  Boost <small>{EGG_REWARD.amplify}</small>
+                </button>
+                <button disabled={tapeLocked} className="win-btn" onClick={()=>{setSelected(post.id);setNotice('');setTab('press')}}>
+                  Remix <small>{EGG_REWARD.remix}</small>
+                </button>
+                <button disabled={tapeLocked} className="win-btn" onClick={()=>chooseEgg(post.id,'fact')}>
+                  Fact-check <small>{EGG_REWARD.fact}</small>
+                </button>
+              </div>
+            </div>:
             <div className="flex items-center flex-wrap gap-1 mt-1 pt-1 border-t border-black/10 text-[9px]">
               <span className="mr-auto opacity-75">♥ {fmt(post.likes)}</span>
-              {!post.meme&&<button disabled={post.wasRemixed} type="button" onClick={()=>{setSelected(post.id);setTab('press')}} className="win-btn meme-action">
+              {!post.meme&&<button disabled={post.wasRemixed} type="button" onClick={()=>{setSelected(post.id);setNotice('');setTab('press')}} className="win-btn meme-action">
                 {post.wasRemixed?'PRINTED':'REMIX'}
               </button>}
               <button
@@ -146,9 +202,9 @@ export function ForumsWin({
                   PIN
                 </button>
               )}
-            </div>
+            </div>}
           </article>
-        ))}
+        )})}
       </div>
       </>}
     </div>

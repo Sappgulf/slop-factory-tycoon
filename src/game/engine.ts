@@ -1,4 +1,5 @@
 import { cashForMode, housePost, readPostPlay } from './postPlay';
+import { resolveEggChoice } from './data/eggStory';
 import { readMemeDesk, readPostedMeme } from './memes';
 import { operationsFactor } from './operations';
 import { BOARD_REVIEW, DAILY_COMPUTE, DAILY_SECONDS, dailyPlan, readDaily, readInheritance, settleDaily } from './challenges';
@@ -1367,6 +1368,7 @@ export function resolveDM(state: GameState, dmId: string, which: 'A' | 'B') {
 export function postInteraction(state: GameState, postId: string, action: 'amplify' | 'ratio' | 'fact' | 'dogma') {
   const post = state.feed.find((p) => p.id === postId);
   if (!post) return;
+  if ((action==='amplify'||action==='fact')&&resolveEggChoice(state,post,action))return;
   if (action === 'amplify' && !post.isAmplified) {
     post.isAmplified = true;
     const gain = Math.max(10, state.slopPerClick * 4);
