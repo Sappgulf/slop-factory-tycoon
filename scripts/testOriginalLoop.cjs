@@ -57,6 +57,22 @@ const read=p=>p.evaluate(k=>{dispatchEvent(new Event('beforeunload'));return JSO
    const result=await read(p);
    assert.deepEqual(result.memeDesk.eggTape,['fact','amplify']);
    assert.equal(await egg(0).getByRole('button',{name:/Fact-check/}).count(),0);
+   await p.addInitScript(({key,base})=>{
+    if(sessionStorage.getItem('egg_remix_loaded'))return;
+    localStorage.setItem(key,JSON.stringify({...base,strategy:{...base.strategy,queue:[0,0,0,0]}}));
+    sessionStorage.setItem('egg_remix_loaded','1');
+   },{key,base:result});
+   await p.reload();
+   await btn(p,'FEED').click();
+   await egg(2).getByRole('button',{name:/^Remix/}).click();
+   await btn(p,'PRINT MEME').click();
+   await egg(3).waitFor();
+   assert.deepEqual((await read(p)).memeDesk.eggTape,['fact','amplify','remix']);
+   await p.waitForFunction(()=>document.activeElement?.dataset.feedPost?.startsWith('egg_tape_3'),null,{timeout:2500});
+   await egg(3).getByRole('button',{name:/Fact-check/}).click();
+   await p.waitForFunction(()=>document.activeElement?.dataset.feedPost?.startsWith('egg_tape_4'));
+   assert.deepEqual((await read(p)).memeDesk.eggTape,['fact','amplify','remix','fact']);
+
 
    assert.deepEqual(errors,[]);
    console.log(engine.name(),'real headline cooldown, reload, one-tap crew, purchase preview, first hire and persistent branching story in original desktop OK');

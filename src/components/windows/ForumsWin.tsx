@@ -39,13 +39,25 @@ export function ForumsWin({
     if(next==='press')setSelected(null);
   }
 
+  function jumpToEggFollowup(){
+    const live=useGameStore.getState().s;
+    const step=live.memeDesk.eggTape?.length??0;
+    if(step<=sequence.length)return false;
+    const next=live.feed.find(p=>eggTapeStep(p)===step);
+    if(next)setSourceJump(next.id);
+    return true;
+  }
+
   function chooseEgg(postId:string, action:'amplify'|'fact'){
     onFeedAct(postId,action);
-    const live=useGameStore.getState().s;
-    if((live.memeDesk.eggTape?.length??0)<=sequence.length)return;
-    const next=live.feed.find(p=>eggTapeStep(p)===sequence.length+1);
-    if(next)setSourceJump(next.id);
-    setNotice(`${action==='amplify'?'Boosted':'Fact-checked'} · ${EGG_REWARD[action]}`);
+    if(jumpToEggFollowup())setNotice(`${action==='amplify'?'Boosted':'Fact-checked'} · ${EGG_REWARD[action]}`);
+  }
+
+  function finishPrint(egg:boolean){
+    setTab('feed');
+    setSelected(null);
+    if(egg)jumpToEggFollowup();
+    setNotice(egg?'Meme published · the Egg Tape continues below.':'Meme published · check the factory queue.');
   }
 
   function goToOriginal(m:PostedMeme){
@@ -100,7 +112,7 @@ export function ForumsWin({
       </nav>
       {notice&&<p className="meme-printed" role="status">{notice}</p>}
       {tab!=='feed' ? <div key={tab} className="flex-1 min-h-0 win-inset win-scroll">
-        {tab==='press'?<MemeDesk s={s} id={selected} onPick={setSelected} onPublished={egg=>{setTab('feed');setSelected(null);setNotice(egg?'Meme published · the Egg Tape continues below.':'Meme published · check the factory queue.')}}/>:<MemeArchive s={s} onSource={goToOriginal}/>}
+        {tab==='press'?<MemeDesk s={s} id={selected} onPick={setSelected} onPublished={finishPrint}/>:<MemeArchive s={s} onSource={goToOriginal}/>}
       </div> : <>
       {/* Feed List */}
       <div ref={list} key="feed" className="meme-feed flex-1 min-h-0 win-inset p-1.5 win-scroll flex flex-col gap-1.5">
