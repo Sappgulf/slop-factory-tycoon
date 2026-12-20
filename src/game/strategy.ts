@@ -1,3 +1,4 @@
+import { creditCrewWork, issueCrewJob, readCrewJobs, type CrewCommand, type CrewJobs } from './crewJobs';
 import { housePost } from './postPlay';
 import { fmtMoney } from './format';
 import { bookShipment, freshOperations, operationsFactor, readOperations, rivalCost, tickOperations, type Operations } from './operations';
@@ -13,10 +14,11 @@ export type Strategy = {
   v: 1; legacy: boolean; focus: Station | null; queue: number[]; humanCargo: number[]; machineCargo: number[]; sponsored: boolean; shipped: number;
   receipts: number; readers: number; machineLots: number; choices: Record<string,string>;
   operations: Operations;
+  crewJobs: CrewJobs;
   deal: null | { sector: Sector; owner: FactionId; expires: number };
 };
 export function freshStrategy(legacy=false): Strategy {
-  return {v:1,legacy,focus:null,queue:[0,0,0,0],humanCargo:[0,0,0,0],machineCargo:[0,0,0,0],sponsored:false,shipped:0,receipts:0,readers:0,machineLots:0,choices:{},operations:freshOperations(),deal:null};
+  return {v:1,legacy,focus:null,queue:[0,0,0,0],humanCargo:[0,0,0,0],machineCargo:[0,0,0,0],sponsored:false,shipped:0,receipts:0,readers:0,machineLots:0,choices:{},operations:freshOperations(),crewJobs:readCrewJobs(null),deal:null};
 }
 type Terms = Partial<{output:number; revenue:number; click:number; heat:number; cap:number; bots:number; infra:number; readers:number; machine:number; speed:number}>;
 type Option = {id:string; title:string; terms:Terms; note:string};
@@ -60,6 +62,7 @@ export function readStrategy(input:unknown):Strategy {
   b.machineCargo=STATIONS.map((_,i)=>num(d.machineCargo?.[i],b.queue[i]-b.humanCargo[i]));
   b.sponsored=d.sponsored===true;
   b.operations=readOperations(d.operations);
+  b.crewJobs=readCrewJobs(d.crewJobs);
   b.operations.dirtyAtDock=Math.min(b.queue[3],b.operations.dirtyAtDock);
   for(const k of ['shipped','receipts','readers','machineLots'] as const) b[k]=num(d[k]);
   for(let i=0;i<MEMOS.length;i++) {
@@ -94,9 +97,10 @@ export function dealCost(s:GameState,sector:Sector):number {
 }
 export function who(id:FactionId){return FACTIONS.find(f=>f.id===id)!.name}
 export function canPlay(s:GameState){return !s.ending&&!s.needsClassPick}
-export type Directive = {kind:'focus'; station:Station|null}|{kind:'memo';era:number;id:string}|{kind:'deal';sector:Sector;owner:FactionId};
+export type Directive = CrewCommand|{kind:'focus'; station:Station|null}|{kind:'memo';era:number;id:string}|{kind:'deal';sector:Sector;owner:FactionId};
 export function issueDirective(s:GameState,cmd:Directive):boolean {
   if(!canPlay(s)||s.daily?.result) return false;
+  if(cmd.kind==='crew-start'||cmd.kind==='crew-cancel') return issueCrewJob(s,cmd);
   if(s.daily && cmd.kind==='deal' && cmd.sector==='Sponsors') return false;
   if(cmd.kind==='focus') {
     if(cmd.station!==null&&![0,1,2,3].includes(cmd.station))return false;
@@ -167,6 +171,7 @@ export function stepFloor(s:GameState,dt:number):void{
     if(i<3){
       d.queue[i+1]+=n;d.humanCargo[i+1]+=human;d.machineCargo[i+1]+=machine;
       if (i===2 && o.bypass) d.operations.dirtyAtDock+=n*.5;
+      creditCrewWork(s,i as Station,i===2&&o.bypass?n*.5:n);
       continue;
     }
     const dirty=Math.min(n,d.operations.dirtyAtDock*share);
@@ -187,6 +192,7 @@ export function stepFloor(s:GameState,dt:number):void{
     d.machineLots+=machine*(clean/n)*f.machine;
     if(dirty>0)s.heat=Math.min(100,s.heat+dirty*.65);
     bookShipment(s,clean,dirty);
+    creditCrewWork(s,3,clean);
   }
 }
 export const ROUTES:{id:EndingType;title:string;era:number;goal:number;hint:string}[]=[

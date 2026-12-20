@@ -1,3 +1,4 @@
+import './crewJobsSuite';
 import './originalLoopSuite';
 import './memeSuite';
 import './feedLoreSuite';

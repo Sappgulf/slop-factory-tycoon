@@ -43,3 +43,19 @@
 .ops-choices button span{display:block;font-size:9px;font-weight:normal}
 .ops-desk progress{width:100%;height:9px;accent-color:#286b61}
 @media(pointer:coarse){.ops-strip,.ops-choices .win-btn{min-height:44px}}
+
+.crew-card{background:#e8dfc4;border-bottom:1px solid #a29872}
+.crew-toggle{display:flex;width:100%;justify-content:space-between;align-items:center;gap:6px;padding:4px 6px;min-height:26px;color:#162e36;font-weight:700;text-align:left}
+.crew-toggle[aria-expanded=true]{background:#d5bf87}
+.crew-toggle small{font-size:9px;font-weight:700;text-align:right}
+.crew-content{padding:6px;font:11px/1.35 system-ui,sans-serif}
+.crew-content header,.crew-meter,.crew-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.crew-content header strong{font-size:12px}.crew-content header small{font:700 9px ui-monospace,monospace}
+.crew-content p{margin:4px 0}.crew-content ol{margin:4px 0;padding-left:18px;list-style:decimal}
+.crew-content progress{flex:1;min-width:60px;height:8px;accent-color:#20695b}
+.crew-meter span{font:700 10px ui-monospace,monospace}
+.crew-content .win-btn{padding:4px 6px;min-height:28px}
+.crew-content .crew-result{padding:4px;background:#e3ecd9;border-left:3px solid #327261}
+.crew-on-station{font-weight:700}
+@media(pointer:coarse){.crew-toggle,.crew-content .win-btn{min-height:44px}}
+@container shift-desk (max-height:220px){.crew-toggle{font-size:10px;padding-block:2px}}

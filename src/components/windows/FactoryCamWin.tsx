@@ -3,6 +3,7 @@ import { GameState } from '../../game/types';
 import { STATIONS, Station, stationRates, MEMOS } from '../../game/strategy';
 import { useGameStore } from '../../game/store';
 import { MarketDesk, RouteLedger, ShiftMemos } from '../ShiftDesk';
+import { CrewJobsCard } from '../CrewJobsCard';
 import { OperationsDesk } from '../OperationsDesk';
 import { operationsFactor } from '../../game/operations';
 import '../../shift.css';
@@ -24,6 +25,7 @@ export function FactoryCamWin({s,onClickBoost,requestedTab}:{s:GameState;onClick
     <div className="shift-status"><span>CAM 01 / DISPATCH</span><b>{max>=2?`${STATIONS[jam].toUpperCase()} BACKLOG`:q.some(n=>n>.05)?'BELTS RUNNING':'WAITING FOR COPY'}</b></div>
     {(flags.incident || flags.bypass || flags.poached || ops.order || ops.pressure>=35) &&
       <button className="ops-strip" onClick={()=>setTab('Ops')}>{flags.incident?'! PRESS OFFLINE':flags.bypass?'! BYPASS ACTIVE':flags.poached?'! SPONSOR POACHED':ops.order?`ORDER · ${Math.min(ops.order.clean,Math.floor(ops.order.delivered+.001))}/${ops.order.clean} · ${Math.max(0,Math.ceil(ops.order.endsAt-s.playTimeSec))}s`:'! PRESS STRESS RISING'} <span>Open Ops →</span></button>}
+    <CrewJobsCard s={s}/>
     <svg viewBox="0 0 320 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`Live assembly line. ${q.map((n,i)=>STATIONS[i]+': '+n.toFixed(1)+' lots').join(', ')}`} className="shift-diagram" shapeRendering="crispEdges">
       <rect width="320" height="100" fill="#172b32"/><path d="M0 18h320M0 84h320" stroke="#36515a"/><path d="M0 77h320" stroke="#93a9a8" strokeWidth="4"/>
       {STATIONS.map((name,i)=>{const x=i*80+3, c=colors[i];const stacks=Math.min(12,Math.ceil(q[i]-.03));return <g key={name} transform={`translate(${x},0)`}>
