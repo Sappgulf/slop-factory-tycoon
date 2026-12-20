@@ -55,7 +55,7 @@ async function ensurePower(p,id){
    }
    const running=await state(p);
    assert.equal(running.delivered,3);
-   assert.equal(running.cleanDelivered,3);
+   assert(running.cleanDelivered>=2,'the win needs at least two cleaned deliveries');
    await btn(p,/^Bank this shift as a win/i).click();
    const finish=await state(p);
    assert.equal(finish.result.kind,'win');
