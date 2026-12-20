@@ -1,3 +1,4 @@
+import { cashForMode, housePost, readPostPlay } from './postPlay';
 import { readMemeDesk, readPostedMeme } from './memes';
 import { operationsFactor } from './operations';
 import { BOARD_REVIEW, DAILY_COMPUTE, DAILY_SECONDS, dailyPlan, readDaily, readInheritance, settleDaily } from './challenges';
@@ -121,6 +122,7 @@ export function createInitialState(
 
     strategy: freshStrategy(),
     memeDesk: readMemeDesk(),
+    postPlay: readPostPlay(),
     generators: {
       ...(classId === 'prophet' || hasPerk('infra_boot') ? { intern: 1 } : {}),
     },
@@ -220,6 +222,7 @@ export function hydrateState(saved: Partial<GameState>): GameState {
     windows: { ...createInitialWindows(), ...(saved.windows || {}) },
     strategy: readStrategy(saved.strategy),
     memeDesk: readMemeDesk(saved.memeDesk),
+    postPlay: readPostPlay(saved.postPlay, saved.strategy?.shipped),
     daily: readDaily(saved.daily),
     inheritance: saved.daily ? null : readInheritance(saved.inheritance),
     mix: { ...base.mix, ...(saved.mix || {}) },
@@ -587,6 +590,7 @@ export function recomputeDerived(state: GameState, projection = false) {
   if (state.panicTimer > 0) clickBase *= 2;
   if (state.contentMode === 'rage' && hasRelic(state, 'tearjerker')) clickBase *= 0.85;
   state.slopPerClick = Math.max(1, clickBase * policy.click * (state.inheritance?.kind === 'become_bot' ? .8 : 1) * state.combo * equityMult * (brainrotMult > 1 ? Math.min(4, brainrotMult) : 1));
+  if (state.contentMode === 'rage') state.slopPerClick *= 1.22;
 
   if (projection) return;
   if (state.totalSlop >= 1000000) unlockAchievement(state, 'slop_1m');
@@ -920,8 +924,8 @@ export function stepSimulation(state: GameState, rawDt: number) {
   recomputeDerived(state);
 }
 
-export function clickGenerate(state: GameState): { gained: number; isCrit: boolean; emDashes: number; freightQueued: number } {
-  if (state.ending || state.daily?.result || state.needsClassPick || state.activeModal) return { gained: 0, isCrit: false, emDashes: 0, freightQueued: 0 };
+export function clickGenerate(state: GameState): { gained: number; isCrit: boolean; emDashes: number; freightQueued: number; cashEarned: number } {
+  if (state.ending || state.daily?.result || state.needsClassPick || state.activeModal) return { gained: 0, isCrit: false, emDashes: 0, freightQueued: 0, cashEarned: 0 };
   state.clicks++;
 
   const maxCombo = hasRelic(state, 'algo_bless') ? 14 : 8;
@@ -940,16 +944,16 @@ export function clickGenerate(state: GameState): { gained: number; isCrit: boole
   state.slop += gained;
   state.totalSlop += gained;
   state.meta.lifetimeSlop += gained;
-  const sale =
-    Math.max(0.15, (gained * 0.06) * (state.upgrades.stripe_ping ? 1.5 : 1)) +
+  const sale = cashForMode(state, Math.max(0.15, (gained * 0.06) * (state.upgrades.stripe_ping ? 1.5 : 1))) +
     (hasRelic(state, 'dead_pixel_tax') ? 12 * (1 + state.era * 0.5) : 0);
 
   state.mrr += sale;
   state.strategy.receipts += sale;
-  const freightQueued = addBatch(state,1);
+  const breakout=isCrit&&state.clicks>1&&!state.postPlay.firstBreakout;
+  const freightQueued = addBatch(state,breakout?2:1);
   if (state.clicks >= 100) unlockAchievement(state, 'clicks_100');
 
-  if (state.contentMode === 'rage' && state.era >= 3) state.heat = Math.min(100, state.heat + 1.2);
+  if (state.contentMode === 'rage') state.heat = Math.min(100, state.heat + 1.2);
   if (state.contentMode === 'breaking' && state.era >= 4) state.nothingTarget = Math.min(85, state.nothingTarget + 10);
 
   const em = state.upgrades.em_dash_macro ? 2 : 1;
@@ -972,14 +976,35 @@ export function clickGenerate(state: GameState): { gained: number; isCrit: boole
       rage: 'rage',
       breaking: 'doomer',
     };
-    state.feed.unshift(spawnFeedPost(state, { forceTone: toneMap[state.contentMode] }));
+    const feedPost=spawnFeedPost(state, { forceTone: toneMap[state.contentMode] });
+    if(state.contentMode==='aita'&&!feedPost.isHuman&&!feedPost.isMeta){
+      feedPost.isAitaDebate=true;
+      if (feedPost.tag!=='THREAD' && feedPost.tag!=='UPDATE' && feedPost.tag!=='LIVE' && feedPost.tag!=='LEAK') feedPost.tag='DEBATE · +4 CRED';
+    }
+    state.feed.unshift(feedPost);
     if (state.feed.length > 42) state.feed.length = 42;
+  }
+
+  if(breakout){
+    state.postPlay.firstBreakout=true;
+    housePost(state,'first_viral','FIRST VIRAL','@shiftsloppy',
+      freightQueued>1 ? 'Your post escaped containment. We sent a second crate to intake. The printer is screaming.' :
+        'Your post escaped containment. Intake was full, so the printer ate the bonus crate. Normal website.');
   }
 
   if (isCrit) sfxCrit();
   else sfxClick(state.combo);
 
-  return { gained, isCrit, emDashes: em, freightQueued };
+  return { gained, isCrit, emDashes: em, freightQueued, cashEarned: sale };
+}
+
+export function compareGenerator(state:GameState, id:string, count:number){
+  const projected={...state,generators:{...state.generators,[id]:(state.generators[id]||0)+count},
+    factionShares:{...state.factionShares}};
+  recomputeDerived(projected,true);
+  return { slopPerSec:projected.slopPerSec-state.slopPerSec,
+    mrrPerSec:projected.mrrPerSec-state.mrrPerSec, used:projected.computeUsed, cap:projected.computeCap,
+    throttled:projected.throttled };
 }
 
 export function buyGenerator(state: GameState, genId: string): boolean {
@@ -999,6 +1024,11 @@ export function buyGenerator(state: GameState, genId: string): boolean {
   state.slop -= totalCost;
   state.generators[genId] = owned + count;
   if (genId === 'intern') unlockAchievement(state, 'first_intern');
+  if(!def.isComputeInfra&&!state.postPlay.firstHireShown){
+    state.postPlay.firstHireShown=true;
+    housePost(state,'first_hire','FIRST HIRE','@first_hire',
+      `I'm the ${def.name}. I’ve been here eight seconds and they already want me to own the content strategy.`);
+  }
   sfxBuy();
   recomputeDerived(state);
   return true;
@@ -1343,6 +1373,12 @@ export function postInteraction(state: GameState, postId: string, action: 'ampli
     state.slop += gain;
     state.totalSlop += gain;
     post.likes += Math.floor(40 + state.era * 60);
+    state.meta.lifetimeSlop += gain;
+    if(post.isAitaDebate){
+      const qty=addBatch(state,1,'humans');
+      state.cred+=4;
+      pushToast(state,'DEBATE BOOSTED',qty>=.99?'+4 Cred · one copy sent to intake':'+4 Cred · intake was too full for a full copy','info');
+    }
     sfxClick(4);
   } else if (action === 'ratio' && !post.isRatioed) {
     post.isRatioed = true;

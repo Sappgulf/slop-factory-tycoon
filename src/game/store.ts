@@ -56,7 +56,7 @@ type Store = {
     remix: (id: string, kind: MemeKind, caption: 0 | 1) => boolean;
     operate: (cmd: OpCommand) => void;
     direct: (cmd: Directive) => void;
-    clickPost: () => { gained: number; isCrit: boolean; emDashes: number; freightQueued: number };
+    clickPost: () => { gained: number; isCrit: boolean; emDashes: number; freightQueued: number; cashEarned: number };
     setMode: (mode: GameState['contentMode']) => void;
     setBuyMode: (m: 1 | 10 | 'max') => void;
     buyGen: (id: string) => void;
@@ -109,6 +109,7 @@ type Store = {
 function snapshot(s: GameState): GameState {
   return {
     ...s,
+    postPlay: {...s.postPlay},
     memeDesk: {...s.memeDesk,archive:s.memeDesk.archive.slice()},
     strategy: {...s.strategy,operations:readOperations(s.strategy.operations),queue:[...s.strategy.queue],humanCargo:[...s.strategy.humanCargo],machineCargo:[...s.strategy.machineCargo],choices:{...s.strategy.choices}},
     inheritance: s.inheritance ? {...s.inheritance} : null,
@@ -163,6 +164,7 @@ export const useGameStore = create<Store>((set) => {
       },
       setMode: (mode) => {
         liveState.contentMode = mode;
+        recomputeDerived(liveState);
         flush();
       },
       setBuyMode: (m) => {

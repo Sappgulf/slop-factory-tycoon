@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GameState } from '../../game/types';
 import { STATIONS, Station, stationRates, MEMOS } from '../../game/strategy';
 import { useGameStore } from '../../game/store';
@@ -11,8 +11,9 @@ const colors=['#f1c46b','#78d8e1','#c1c7f9','#9fe2a7'];
 const labels=['Intake hopper','Copy press','Mod desk','Freight hatch'];
 const tabs=['Floor','Ops','Memos','Market','Exits'] as const;
 type Tab=typeof tabs[number];
-export function FactoryCamWin({s,onClickBoost}:{s:GameState;onClickBoost:()=>{gained:number;isCrit:boolean}}){
-  const [tab,setTab]=useState<Tab>('Floor');
+export function FactoryCamWin({s,onClickBoost,requestedTab}:{s:GameState;onClickBoost:()=>{gained:number;isCrit:boolean};requestedTab?:{tab:'Floor'|'Ops';sequence:number}}){
+  const [tab,setTab]=useState<Tab>(requestedTab?.tab??'Floor');
+  useEffect(()=>{if(requestedTab)setTab(requestedTab.tab)},[requestedTab?.sequence]);
   const {direct,chooseEnding}=useGameStore(v=>v.act);
   const q=s.strategy.queue, rates=stationRates(s), max=Math.max(...q), jam=q.indexOf(max);
   const focus=s.strategy.focus, pending=MEMOS.filter((_,i)=>i<=s.era&&!s.strategy.choices[i]).length;

@@ -1,5 +1,7 @@
+import { useState } from 'react';
+import { BOT_JOBS } from '../../game/postPlay';
 import { GENERATORS, getBulkCost, getGenCost, getMaxAffordable } from '../../game/data/generators';
-import { getGenCostMult } from '../../game/engine';
+import { compareGenerator, getGenCostMult } from '../../game/engine';
 import { fmt, fmtEta, fmtMoney } from '../../game/format';
 import { GameState } from '../../game/types';
 import { RetroIcon } from '../RetroIcons';
@@ -13,6 +15,7 @@ export function BotsWin({
   onBuy: (id: string) => void;
   onBuyMode: (m: 1 | 10 | 'max') => void;
 }) {
+  const [comparison,setComparison]=useState<string|null>(null);
   const visible = GENERATORS.filter((g) => g.era <= s.era + 1);
   const pct = Math.min(100, (s.computeUsed / Math.max(1, s.computeCap)) * 100);
 
@@ -71,6 +74,8 @@ export function BotsWin({
           const cost = count === 1 ? getGenCost(g, owned, costMult) : getBulkCost(g, owned, count, costMult);
           const canAfford = s.slop >= cost;
           const lockedSocket = !!s.daily && !!g.isComputeInfra;
+          const job=BOT_JOBS[g.id];
+          const compare=comparison===g.id?compareGenerator(s,g.id,count):null;
 
           return (
             <div
@@ -90,12 +95,19 @@ export function BotsWin({
                   </span>
                 </div>
                 <div className="text-[9px] text-[#444] leading-tight">{g.desc}</div>
+                {job && <div className="text-[10px] text-[#234e4a] mt-0.5"><b>{job.title}:</b> {job.detail}</div>}
                 <div className="text-[9px] win-mono text-[#15803d] mt-0.5 flex flex-wrap gap-x-2">
                   {g.slopPerSec > 0 && <span>+{fmt(g.slopPerSec)} slop/s</span>}
                   {g.mrrPerSec > 0 && <span>+{fmtMoney(g.mrrPerSec)}/s</span>}
                   {g.computeCap > 0 && <span className="text-[#0369a1]">+{g.computeCap} FLOPs</span>}
                   {g.computeUse > 0 && <span className="text-[#b45309]">-{g.computeUse} FLOPs</span>}
                 </div>
+                <button type="button" onClick={()=>setComparison(compare?null:g.id)} aria-expanded={!!compare}
+                  className="win-btn max-[899px]:min-h-[38px] mt-1 px-2 py-1 text-[10px]">Compare {g.name}</button>
+                {compare && <div className="bg-[#f8efc4] border border-[#b79a54] p-1.5 mt-1 text-[10px]" aria-label={`Purchase preview for ${g.name}`}>
+                  <b>After buying {count}:</b> {compare.slopPerSec>=0?'+':''}{fmt(compare.slopPerSec)} Slop/s · {compare.mrrPerSec>=0?'+':''}{fmtMoney(compare.mrrPerSec)}/s.
+                  <div>Compute {fmt(compare.used)}/{fmt(compare.cap)}{compare.throttled?' · Output throttled':''}. Nothing bought.</div>
+                </div>}
               </div>
               <button
                 onClick={() => onBuy(g.id)}

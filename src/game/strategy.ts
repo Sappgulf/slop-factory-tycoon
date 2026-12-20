@@ -1,3 +1,5 @@
+import { housePost } from './postPlay';
+import { fmtMoney } from './format';
 import { bookShipment, freshOperations, operationsFactor, readOperations, rivalCost, tickOperations, type Operations } from './operations';
 // Fulfilment is a second, finite production line. Base idle income is not put at risk.
 import type { EndingType, FactionId, GameState } from './types';
@@ -127,7 +129,15 @@ export function stationRates(s:GameState):number[]{
   const speed=strategyFactors(s).speed;
   const load=s.computeUsed/Math.max(1,s.computeCap);
   const o = operationsFactor(s);
-  return [1.16,o.generate*1.05/Math.max(1,load*1.6),o.moderate*1.08/(1+s.heat/62),.94].map((v,i)=>v*speed*(s.strategy.focus===null?1:s.strategy.focus===i?1.85:.86));
+  const reviewHelp=s.generators.day1_bot>0?1.25:1;
+  return [1.16,o.generate*1.05/Math.max(1,load*1.6),reviewHelp*o.moderate*1.08/(1+s.heat/62),.94].map((v,i)=>v*speed*(s.strategy.focus===null?1:s.strategy.focus===i?1.85:.86));
+}
+export function recommendedCrew(s:GameState):Station|null{
+  const q=s.strategy.queue;
+  let i=q.indexOf(Math.max(...q));
+  if(i<0||q[i]<8||s.strategy.operations.incident)return null;
+  while(i<3&&q[i+1]>=11.5)i++;
+  return i as Station;
 }
 export function addBatch(s:GameState,qty:number,source=s.ingest){
   const d=s.strategy, n=Math.min(Math.max(0,12-d.queue[0]),Math.max(0,qty));
@@ -163,8 +173,16 @@ export function stepFloor(s:GameState,dt:number):void{
     d.operations.dirtyAtDock=Math.max(0,d.operations.dirtyAtDock-dirty);
     const clean=n-dirty;
     d.shipped+=n;
-    const invoice=(clean+dirty*.35)*(.65+s.era*.7)*f.revenue*o.revenue;
+    const invoice=(clean+dirty*(s.generators.reddit_scraper>0?.65:.35))*(.65+s.era*.7)*f.revenue*o.revenue;
     d.receipts+=invoice;s.mrr+=invoice;
+    if(!s.postPlay.firstFreightPaid){
+      s.postPlay.firstFreightCash+=invoice;
+      if(d.shipped>=1){
+        s.postPlay.firstFreightPaid=true;
+        housePost(s,'first_freight','FIRST SHIPMENT','@freight_desk',
+          `The first crate cleared the dock. ${fmtMoney(s.postPlay.firstFreightCash)} booked after freight. There is now dangerous precedent for making money here.`);
+      }
+    }
     d.readers+=human*(clean/n)*(s.outlet==='sell_data'?.3:1)*f.readers;
     d.machineLots+=machine*(clean/n)*f.machine;
     if(dirty>0)s.heat=Math.min(100,s.heat+dirty*.65);

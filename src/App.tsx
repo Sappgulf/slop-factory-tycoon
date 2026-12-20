@@ -34,6 +34,7 @@ export default function App() {
   const act = useGameStore((st) => st.act);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 900);
   const [subwayOpen, setSubwayOpen] = useState(false);
+  const [factoryJump,setFactoryJump]=useState<{ tab:'Floor'|'Ops'; sequence:number }>();
 
   const showingDaily = Boolean(s.daily?.result);
   const showingEnding = Boolean(!showingDaily && s.ending && s.activeModal !== 'class_pick');
@@ -122,7 +123,8 @@ export default function App() {
             onClickPost={act.clickPost}
             onSetMode={act.setMode}
             onBribe={act.bribe}
-            onOpenFactory={() => act.openWin('factory_cam')}
+            onOpenFactory={(tab='Floor')=>{setFactoryJump(prev=>({tab,sequence:(prev?.sequence??0)+1}));act.openWin('factory_cam');}}
+            onRouteCrew={(station)=>act.direct({kind:'focus',station})}
             onTriggerEnding={act.chooseEnding}
           />
         );
@@ -147,7 +149,7 @@ export default function App() {
       case 'aim':
         return <AimWin s={s} onResolve={act.dmResolve} />;
       case 'factory_cam':
-        return <FactoryCamWin s={s} onClickBoost={act.clickPost} />;
+        return <FactoryCamWin s={s} onClickBoost={act.clickPost} requestedTab={factoryJump} />;
       case 'stats':
         return <StatsWin s={s} onCopyWrapped={act.markWrappedCopied} />;
       case 'cap_table':

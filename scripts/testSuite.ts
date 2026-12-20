@@ -1,3 +1,4 @@
+import './originalLoopSuite';
 import './memeSuite';
 import './feedLoreSuite';
 

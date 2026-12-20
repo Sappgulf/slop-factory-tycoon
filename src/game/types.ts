@@ -1,3 +1,4 @@
+import type { PostPlay } from './postPlay';
 import type { MemeDeskState, PostedMeme } from './memes';
 import type { DailyState, Inheritance } from './challenges';
 import type { Strategy } from './strategy';
@@ -185,6 +186,7 @@ export type FeedPost = {
   isRatioed?: boolean;
   isAmplified?: boolean;
   isFactChecked?: boolean;
+  isAitaDebate?: boolean;
   wasRemixed?: boolean;
   meme?: PostedMeme;
   likes: number;
@@ -317,6 +319,7 @@ export type GameState = {
 
   strategy: Strategy;
   memeDesk: MemeDeskState;
+  postPlay: PostPlay;
 
   // Owned Stuff
   generators: Record<string, number>;

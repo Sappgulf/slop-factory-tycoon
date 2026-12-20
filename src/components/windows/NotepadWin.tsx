@@ -1,5 +1,6 @@
 import { ShiftMemos, RouteLedger } from '../ShiftDesk';
-import { MEMOS } from '../../game/strategy';
+import { MEMOS, recommendedCrew, STATIONS, type Station } from '../../game/strategy';
+import { headlineReady, POST_PROFILES, postProfile } from '../../game/postPlay';
 import React, { useState } from 'react';
 import { RELICS } from '../../game/data/classes';
 import { ERAS } from '../../game/data/eras';
@@ -15,15 +16,17 @@ export function NotepadWin({
   onBribe,
   onTriggerEnding,
   onOpenFactory,
+  onRouteCrew,
 }: {
   s: GameState;
-  onClickPost: () => { gained: number; isCrit: boolean; freightQueued: number };
+  onClickPost: () => { gained: number; isCrit: boolean; freightQueued: number; cashEarned: number };
   onSetMode: (m: GameState['contentMode']) => void;
   onBribe: () => void;
   onTriggerEnding: (e: 'vc_exit' | 'unplug' | 'become_bot') => void;
-  onOpenFactory: () => void;
+  onOpenFactory: (tab?: 'Floor'|'Ops') => void;
+  onRouteCrew: (station:Station) => void;
 }) {
-  const [lastPost, setLastPost] = useState<{ when:number; queued:number }|null>(null);
+  const [lastPost, setLastPost] = useState<{ when:number; queued:number; cash:number }|null>(null);
   const eraDef = ERAS[s.era];
   const nextEra = ERAS[s.era + 1];
   const eraPct = nextEra
@@ -32,7 +35,7 @@ export function NotepadWin({
 
   const handlePress = (e: React.MouseEvent<HTMLButtonElement>) => {
     const res = onClickPost();
-    setLastPost({when:s.playTimeSec,queued:res.freightQueued});
+    setLastPost({when:s.playTimeSec,queued:res.freightQueued,cash:res.cashEarned});
     const rect = e.currentTarget.getBoundingClientRect();
     emitFloatBurst(
       rect.left + rect.width * (0.3 + Math.random() * 0.4),
@@ -42,13 +45,10 @@ export function NotepadWin({
     );
   };
 
-  const modes: { id: GameState['contentMode']; label: string; hint: string }[] = [
-    { id: 'linkedin', label: 'LinkedIn', hint: 'Safe' },
-    { id: 'aita', label: 'Fake AITA', hint: 'Crit+' },
-    { id: 'rage', label: 'Ragebait', hint: 'Heat+' },
-    { id: 'breaking', label: 'BREAKING', hint: '0.00%' },
-  ];
-
+  const modes=Object.keys(POST_PROFILES) as (keyof typeof POST_PROFILES)[];
+  const activeMode=postProfile(s);
+  const crew=recommendedCrew(s);
+  const headline=s.contentMode==='breaking'?(headlineReady(s)?'Live headline: 3× cash now.':`Next headline in ${Math.ceil(s.postPlay.nextHeadlineAt-s.playTimeSec)}s.`):'';
   const jamLabels=['Intake backed up','Press backed up','Review backed up','Freight dock backed up'];
   const mostQueued=Math.max(...s.strategy.queue);
   const jam=s.strategy.operations.incident?'Press offline':mostQueued>=8?jamLabels[s.strategy.queue.indexOf(mostQueued)]:'';
@@ -97,30 +97,37 @@ export function NotepadWin({
           +{fmt(s.slopPerClick)} / click · COMBO {s.combo.toFixed(1)}x {s.retentionBuffTimer > 0 ? `· SUBWAY +50%` : ''}
         </div>
         <div className="text-[8px] opacity-75 mt-0.5">
-          {recent ? recent.queued >= .99 ? 'Posted · 1 copy sent to intake' : recent.queued > .01 ? 'Posted · only part fit in intake' : 'Posted · intake full, nothing queued' : 'SPACEBAR posts · 1–4 switches mode'}
+          {recent ? recent.queued >= 1.99 ? 'Posted · breakout sent 2 copies' : recent.queued >= .99 ? 'Posted · 1 copy sent to intake' : recent.queued > .01 ? 'Posted · only part fit in intake' : 'Posted · intake full, nothing queued' : 'SPACEBAR posts · 1–4 switches mode'}
         </div>
       </button>
 
-      {jam && <button type="button" onClick={onOpenFactory}
-        className="win-btn px-2 py-1 text-left min-h-[44px] text-[11px] bg-[#fff0ba] text-[#382e15]">
-        <b>{jam}</b><span className="block">Open Factory Cam →</span>
-      </button>}
+      {jam && <div className="grid grid-cols-2 gap-1">
+        <button type="button" onClick={()=>onOpenFactory(s.strategy.operations.incident?'Ops':'Floor')}
+          className="win-btn px-2 py-1 text-left min-h-[44px] text-[11px] bg-[#fff0ba] text-[#382e15]">
+          <b>{jam}</b><span className="block">Open Factory Cam →</span>
+        </button>
+        {crew!==null && <button type="button" className="win-btn px-2 min-h-[44px] text-[11px]" disabled={s.strategy.focus===crew}
+          onClick={()=>onRouteCrew(crew)}>{s.strategy.focus===crew?`Crew on ${STATIONS[crew]}`:`Send crew: ${STATIONS[crew]}`}</button>}
+      </div>}
       <details className="win-inset bg-[#fcf4db] p-1.5 text-[11px]"><summary className="cursor-pointer font-bold">{pending ? 'Shift memo · '+pending+' unsigned' : 'Shift memo · signed'}</summary><ShiftMemos s={s}/></details>
       {/* Content Mode Selector */}
       <div className="grid grid-cols-4 gap-1">
-        {modes.map((m) => (
+        {modes.map((id) => (
           <button
-            key={m.id}
-            onClick={() => onSetMode(m.id)}
+            key={id}
+            onClick={() => onSetMode(id)}
+            aria-pressed={s.contentMode===id}
             className={`win-btn py-1 px-0.5 text-[9px] leading-tight ${
-              s.contentMode === m.id ? 'bg-[#000080] text-white' : ''
+              s.contentMode === id ? 'bg-[#000080] text-white' : ''
             }`}
           >
-            <div>{m.label}</div>
-            <div className="opacity-75">{m.hint}</div>
+            <div>{POST_PROFILES[id].name}</div>
+            <div className="opacity-75">{POST_PROFILES[id].hint}</div>
           </button>
         ))}
       </div>
+
+      <p className="win-inset bg-[#fff6d4] px-2 py-1 text-[10px]"><b>{activeMode.name}:</b> {headline || activeMode.detail}{recent && <span> · Last post booked {fmtMoney(recent.cash)}</span>}</p>
 
       {/* Compact Vital Stats */}
       <div className="win-inset p-1.5 bg-white grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] win-mono">
