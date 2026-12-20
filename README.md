@@ -26,6 +26,8 @@
 
 Open **Ops** for rush contracts, construction, and maintenance. Contracts count reviewed lots leaving the dock, not clicks or backlogged crates. Watch press stress under high Heat: throwing extra power at an overloaded floor can blow the press. After a missed contract, settle with the burned client or back its rival. Their history changes future lease fees.
 
+Use **New Run / Class → Cursed Shift of the Day** for a 3-minute run with a UTC replay code, one socket, and no investors. It's saved separately. Endings hand the next normal founder a board seat, loyal readers, or a free wrapper, each with a corresponding obligation or penalty.
+
 Autosave keeps a previous working checkpoint alongside the active save. **Settings & Save** can export a portable copy.
 
 ## Local Development
@@ -43,6 +45,6 @@ npm run build:single  # Standalone portable HTML -> dist-single/index.html
 ### Browser regressions
 
 Install the test browsers with `npx playwright install chromium webkit`. Start a local copy with
-`npm run dev -- --host 127.0.0.1 --port 9084`, then run `npm run test:browser`.
+`npm run dev -- --host 127.0.0.1 --port 9084`, then run `npm run test:browser` and `npm run test:daily`.
 Override the target with `SLOP_URL`, or set `SLOP_SCREENSHOTS` to record screenshots.
 Tests use disposable browsers and do not touch your own saves.

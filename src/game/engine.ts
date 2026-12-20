@@ -786,9 +786,9 @@ export function stepSimulation(state: GameState, rawDt: number) {
   state.cred = Math.max(0, state.cred + state.credPerSec * dt);
   state.coherence = Math.max(0, Math.min(100, state.coherence - state.coherenceDrainPerSec * dt));
 
-  if (state.era >= 3) {
+  if (state.era >= 2) {
     state.heat = Math.max(0, Math.min(100, state.heat + state.heatPerSec * dt));
-    if (state.heat >= 100 && state.shadowbanTimer <= 0) {
+    if (state.era >= 3 && state.heat >= 100 && state.shadowbanTimer <= 0) {
       triggerShadowban(state);
     }
   }

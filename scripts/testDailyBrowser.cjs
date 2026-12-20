@@ -1,6 +1,6 @@
 const { chromium, webkit } = require('playwright');
 const { strict: assert } = require('node:assert');
-const url = process.env.SLOP_URL || 'http://127.0.0.1:9092/';
+const url = process.env.SLOP_URL || 'http://127.0.0.1:9084/';
 const careerKey = 'slop_factory_tycoon_v1';
 const dailyKey = careerKey + '_daily';
 const button = (page,name) => page.getByRole('button', { name });

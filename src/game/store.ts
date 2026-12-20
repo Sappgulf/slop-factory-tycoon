@@ -357,8 +357,17 @@ export const useGameStore = create<Store>((set) => {
       leaveDaily: () => {
         if (!liveState.daily) return;
         saveGame(liveState);
-        const career = suspendedCareer ?? loadGame();
-        liveState = career ? hydrateState({ ...career, lastSavedAt: Date.now() }) : createInitialState();
+        const savedCareer = loadGame();
+        // A newer checkpoint from another tab wins. Otherwise preserve the suspended
+        // in-memory simulation, including its unfinished minigame and ticket.
+        if (suspendedCareer && (!savedCareer || suspendedCareer.lastSavedAt >= (savedCareer.lastSavedAt ?? 0))) {
+          liveState = suspendedCareer;
+          liveState.activeModal = liveState.needsClassPick ? 'class_pick' : null;
+          liveState.startMenuOpen = false;
+          setMuted(liveState.meta.muted);
+        } else {
+          liveState = savedCareer ? hydrateState({ ...savedCareer, lastSavedAt: Date.now() }) : createInitialState();
+        }
         suspendedCareer = null;
         saveGame(liveState);
         selectSaveSlot('career');
