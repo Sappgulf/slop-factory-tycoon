@@ -2,7 +2,7 @@ const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const root=process.env.SLOP_URL||'http://127.0.0.1:9121';
 const key='slop_factory_tycoon_v1';
-const overlay=()=>/back.*(?:desktop|career|slos|slop)|return.*(?:desktop|career|slos|slop)|exit.*shift/i;
+const overlay=()=>/^(?:Save & exit|Close shift)$|(?:back|return).*(?:desktop|career|slop)|exit.*shift/i;
 const button=(p,name)=>p.getByRole('button',{name,exact:typeof name==='string'});
 const save=(p)=>p.evaluate(k=>{dispatchEvent(new Event('beforeunload'));return JSON.parse(localStorage.getItem(k))},key);
 const slots=(p)=>p.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));return [s.needsClassPick,s.clicks,s.playTimeSec,s.seed,s.ending]},key);
@@ -34,7 +34,7 @@ const slots=(p)=>p.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));retu
    await button(p,overlay()).first().click();
    assert.equal((await save(p)).clicks,1);
    await p.goto(root+'#factory-shift');
-   if(!(await button(p,overlay()).first().isVisible()))await p.reload();
+   await button(p,overlay()).first().waitFor();
    await button(p,overlay()).first().click();
    assert.equal(new URL(p.url()).hash,'');
    assert.equal((await save(p)).clicks,1);
