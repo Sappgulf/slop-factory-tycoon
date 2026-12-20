@@ -1,0 +1,129 @@
+import { useState } from 'react';
+import { CLASSES, TIMELINES } from '../game/data/classes';
+import { ClassId, GameState, TimelineId } from '../game/types';
+import { RetroIcon } from './RetroIcons';
+
+export function ClassPickModal({
+  s,
+  onStart,
+  onCancel,
+}: {
+  s: GameState;
+  onStart: (classId: ClassId, timelineId: TimelineId, seed?: string) => void;
+  onCancel?: () => void;
+}) {
+  const [cls, setCls] = useState<ClassId>(s.classId);
+  const [tl, setTl] = useState<TimelineId>(s.timelineId);
+  const [seed, setSeed] = useState(s.seed);
+
+  return (
+    <div className="fixed inset-0 bg-[#008080]/95 z-[2500] flex items-center justify-center p-2 sm:p-4">
+      <div className="win-outset max-w-[780px] w-full max-h-[94vh] flex flex-col p-1 shadow-[8px_8px_0_rgba(0,0,0,0.65)]">
+        <div className="win-titlebar shrink-0">
+          <span>SLOP_OS_98_BOOT.EXE — SELECT FOUNDER & TIMELINE</span>
+          {onCancel && (
+            <button onClick={onCancel} className="win-btn w-4 h-4 text-[10px] leading-none">
+              ×
+            </button>
+          )}
+        </div>
+        <div className="p-3 bg-[#c0c0c0] flex-1 min-h-0 win-scroll flex flex-col gap-3">
+          <div className="text-center">
+            <div className="text-[20px] sm:text-[24px] font-black tracking-tight text-[#000080]">
+              SLOP FACTORY TYCOON
+            </div>
+            <div className="text-[11px] text-[#333]">
+              Unregistered Evaluation Build v0.99 · Pick your Founder Class & Timeline
+            </div>
+          </div>
+
+          {/* Founder Classes */}
+          <div>
+            <div className="text-[10px] font-black uppercase text-[#111] mb-1">1. Founder Class</div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+              {CLASSES.map((c) => {
+                const unlocked = s.meta.unlockedClasses.includes(c.id);
+                const selected = cls === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    disabled={!unlocked}
+                    onClick={() => setCls(c.id)}
+                    className={`win-btn p-2 text-left flex flex-col gap-1 ${
+                      selected ? 'bg-[#fef08a] ring-2 ring-[#000080]' : 'bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 font-black text-[11px]">
+                      <RetroIcon name={c.icon} size={15} />
+                      <span>{c.name}</span>
+                    </div>
+                    <div className="text-[9px] text-[#444] font-normal italic leading-tight">{c.tagline}</div>
+                    <div className="text-[9px] text-[#15803d] leading-tight">
+                      {c.pros.map((p) => (
+                        <div key={p}>+ {p}</div>
+                      ))}
+                    </div>
+                    <div className="text-[9px] text-[#b91c1c] leading-tight">
+                      {unlocked
+                        ? c.cons.map((con) => <div key={con}>- {con}</div>)
+                        : `🔒 ${c.unlockReq}`}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Timelines */}
+          <div>
+            <div className="text-[10px] font-black uppercase text-[#111] mb-1">2. Alternate Timeline</div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+              {TIMELINES.map((t) => {
+                const unlocked = s.meta.unlockedTimelines.includes(t.id);
+                const selected = tl === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    disabled={!unlocked}
+                    onClick={() => setTl(t.id)}
+                    className={`win-btn p-2 text-left flex flex-col gap-0.5 ${
+                      selected ? 'bg-[#dbeafe] ring-2 ring-[#000080]' : 'bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-[10px] font-black">
+                      <span>{t.name}</span>
+                      <span className="bg-black text-[#4ade80] px-1 text-[8px]">{t.badge}</span>
+                    </div>
+                    <div className="text-[9px] font-normal text-[#334155] leading-tight">{t.tagline}</div>
+                    <div className="text-[9px] win-mono text-[#0369a1]">
+                      {unlocked ? `Equity x${t.equityMult} · Heat x${t.heatMult}` : `🔒 ${t.unlockReq}`}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Seed + Boot */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1 border-t border-[#808080]">
+            <label className="flex items-center gap-1.5 text-[10px] font-bold flex-1">
+              <span>SEED:</span>
+              <input
+                value={seed}
+                onChange={(e) => setSeed(e.target.value)}
+                className="win-inset bg-white px-2 py-1 text-[11px] win-mono flex-1"
+                placeholder="CHUD-420"
+              />
+            </label>
+            <button
+              onClick={() => onStart(cls, tl, seed)}
+              className="win-btn win-btn-ok px-6 py-2.5 text-[13px] tracking-wide"
+            >
+              BOOT SLOP OS 98 ▶
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

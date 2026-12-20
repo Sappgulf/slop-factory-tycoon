@@ -1,0 +1,30 @@
+# Slop Factory Tycoon
+
+> **An unhinged, cursed Retro-Web OS tycoon where you scale an AI-slop empire until the Dead Internet hits `99.99%` and your own bots start selling each other `$997` PDF courses.**
+
+## Highlights
+- **8 Mutating OS Eras (`0% → 99.99%`):** Win95 teal → Win98 → Bliss-parody XP → Adware Hell → Bloomberg-98 → Corrupt OS → CRT Mirror → Dead Internet Singularity.
+- **Draggable & Resizable `.EXE` Windows** on desktop / **Pocket-PC taskbar shell** on mobile:
+  - `NOTEPAD_POST.TXT` — main `GENERATE SLOP` core (`Spacebar` supported!), combos, modes, Compute/Heat/Coherence meters
+  - `FACTORY_CAM.EXE` — live animated `<canvas>` mini-factory (conveyor belt, `AI SLOP SHREDDER`, boiling `GPU LAKE`, bobbing bot workers)
+  - `SLOP_FORUMS.EXE` — delayed bot-on-bot reply chains, `AMPLIFY`/`RATIO`/`FACT`/`PIN`, `REAL HUMAN DETECTED!` raids, Era 6 fourth-wall roasts
+  - `DOWNLOAD_BOTS.EXE` — 5 eras of bots & Compute infrastructure (`1x`/`10x`/`MAX`)
+  - `PIPELINE_AMP.DLL` — Ingest / Winamp Flavor Equalizer / Amplifiers / Outlets + rotating Discourse Weather
+  - `TASK_MGR.EXE` — 5 autonomous bot factions with live feed wars & Era 5 Bot Mutiny
+  - `NOTHING.EXE` — glowing ECG oscilloscope, prediction market, Controlled Panic button, Chud Oracle streak
+  - `NETSCAPE_GRAVEYARD.HTML` — acquire 8 dead platforms (*Gut* vs *Enshittify*)
+  - `ENCARTA_SLOP.CHM`, `AIM_SLOP.EXE`, `MRR_PAINT.BMP`, `STATS_WRAPPED.EXE`, `CAP_TABLE.XLS`
+- **Replayability:** 5 Founder Classes, 5 Alternate Timelines (with custom skins & seeded runs), 16 Balatro-style foil Relic Drafts, 4-branch prestige perk tree, 32 achievements, **3 endings**, and copyable **Slop Wrapped** share card.
+- **Extra Chaos:** *Sloppy* the sweating goblin-paperclip mascot, marching taskbar protest bots, Era 3+ Adware spam popups, playable `SUBWAY_FOCUS.EXE` 3-lane runner, `VC_PITCH_BINGO.EXE`, BSOD Shadowban Apology QTE, Spot the Human Captcha, and 100% procedural Web Audio.
+
+## Local Development
+```bash
+npm install
+npm run dev
+```
+
+## Build
+```bash
+npm run build         # Standard Vite bundle -> dist/
+npm run build:single  # Standalone portable HTML -> dist-single/index.html
+```

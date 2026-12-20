@@ -1,0 +1,142 @@
+import { useState } from 'react';
+import { ACHIEVEMENTS } from '../game/data/achievements';
+import { exportSaveString, importSaveString } from '../game/save';
+import { GameState } from '../game/types';
+import { RetroIcon } from './RetroIcons';
+
+export function SettingsModal({
+  s,
+  onClose,
+  onToggleMute,
+  onToggleReduced,
+  onImport,
+  onReset,
+}: {
+  s: GameState;
+  onClose: () => void;
+  onToggleMute: () => void;
+  onToggleReduced: () => void;
+  onImport: (data: Partial<GameState>) => void;
+  onReset: () => void;
+}) {
+  const [saveStr, setSaveStr] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const doExport = () => {
+    const str = exportSaveString(s);
+    setSaveStr(str);
+    navigator.clipboard?.writeText(str).catch(() => {});
+    setMsg('Exported & copied to clipboard!');
+  };
+
+  const doImport = () => {
+    const parsed = importSaveString(saveStr);
+    if (!parsed) {
+      setMsg('Invalid save string.');
+      return;
+    }
+    onImport(parsed);
+    setMsg('Save imported!');
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/60 z-[2400] flex items-center justify-center p-3">
+      <div className="win-outset max-w-md w-full p-1 shadow-[6px_6px_0_#000]">
+        <div className="win-titlebar">
+          <span>CONTROL_PANEL.CPL — SETTINGS & SAVE</span>
+          <button onClick={onClose} className="win-btn w-4 h-4 text-[10px] leading-none">
+            ×
+          </button>
+        </div>
+        <div className="p-3 bg-[#c0c0c0] flex flex-col gap-2 text-[11px]">
+          <div className="win-inset bg-white p-2 flex flex-col gap-1.5">
+            <label className="flex items-center justify-between cursor-pointer">
+              <span className="font-bold">Audio Effects (Procedural Web Audio)</span>
+              <input type="checkbox" checked={!s.meta.muted} onChange={onToggleMute} />
+            </label>
+            <label className="flex items-center justify-between cursor-pointer">
+              <span className="font-bold">Reduced Motion / Disable Tilt & March</span>
+              <input type="checkbox" checked={s.meta.reducedMotion} onChange={onToggleReduced} />
+            </label>
+            <div className="text-[10px] text-[#555] win-mono">
+              Seed: {s.seed} · Clicks: {s.clicks} · Time: {Math.floor(s.playTimeSec)}s
+            </div>
+          </div>
+
+          <div className="win-inset bg-white p-2 flex flex-col gap-1.5">
+            <div className="font-bold text-[10px]">SAVE EXPORT / IMPORT</div>
+            <textarea
+              value={saveStr}
+              onChange={(e) => setSaveStr(e.target.value)}
+              rows={3}
+              placeholder="Paste Base64 save string here..."
+              className="win-inset p-1 text-[9px] win-mono w-full"
+            />
+            <div className="flex gap-1">
+              <button onClick={doExport} className="win-btn flex-1 py-1 text-[10px]">
+                EXPORT
+              </button>
+              <button onClick={doImport} className="win-btn flex-1 py-1 text-[10px]">
+                IMPORT
+              </button>
+            </div>
+            {msg && <div className="text-[10px] text-[#15803d] font-bold">{msg}</div>}
+          </div>
+
+          <button
+            onClick={() => {
+              if (window.confirm('Wipe ALL progress including Exit Equity & Endings?')) {
+                onReset();
+                onClose();
+              }
+            }}
+            className="win-btn win-btn-danger py-1.5 text-[10px]"
+          >
+            HARD RESET (PIVOT TO WEB3)
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AchievementsModal({ s, onClose }: { s: GameState; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 bg-black/60 z-[2400] flex items-center justify-center p-3">
+      <div className="win-outset max-w-lg w-full max-h-[85vh] flex flex-col p-1 shadow-[6px_6px_0_#000]">
+        <div className="win-titlebar shrink-0">
+          <span>
+            ACHIEVEMENTS.HLP ({s.meta.achievements.length}/{ACHIEVEMENTS.length})
+          </span>
+          <button onClick={onClose} className="win-btn w-4 h-4 text-[10px] leading-none">
+            ×
+          </button>
+        </div>
+        <div className="p-2 bg-white win-inset flex-1 min-h-0 win-scroll grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          {ACHIEVEMENTS.map((a) => {
+            const got = s.meta.achievements.includes(a.id);
+            return (
+              <div
+                key={a.id}
+                className={`border p-1.5 flex items-center gap-1.5 text-[10px] ${
+                  got ? 'bg-[#fef9c3] border-[#ca8a04]' : 'bg-[#f1f5f9] border-[#cbd5e1] opacity-65'
+                }`}
+              >
+                <RetroIcon name={a.icon} size={16} />
+                <div className="min-w-0">
+                  <div className="font-bold truncate">
+                    {got || !a.secret ? a.name : '??? Secret'}
+                  </div>
+                  <div className="text-[9px] text-[#475569] leading-tight">
+                    {got || !a.secret ? a.desc : 'Keep pushing the Dead Internet.'}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

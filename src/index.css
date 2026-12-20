@@ -1,0 +1,332 @@
+@import "tailwindcss";
+
+:root {
+  --os-face: #c0c0c0;
+  --os-face-light: #dfdfdf;
+  --os-face-dark: #808080;
+  --os-ink: #0a0a0a;
+  --os-title-a: #000080;
+  --os-title-b: #1084d0;
+  --os-title-text: #ffffff;
+  --os-desktop-bg: #008080;
+  --os-desktop-accent: #005c5c;
+  --os-well: #ffffff;
+  --os-accent: #000080;
+  --os-danger: #c41818;
+  --os-ok: #0a7a28;
+  --os-warn: #c77b00;
+  --os-font: "MS Sans Serif", "Tahoma", "Verdana", system-ui, sans-serif;
+  --os-mono: "Courier New", "Lucida Console", ui-monospace, monospace;
+}
+
+/* 8 Escalating OS Era Mutations */
+.era-0 {
+  --os-desktop-bg: #006666;
+  --os-title-a: #000080;
+  --os-title-b: #1084d0;
+}
+.era-1 {
+  --os-desktop-bg: #008080;
+  --os-title-a: #0a3c8a;
+  --os-title-b: #2a78d8;
+}
+.era-2 {
+  background-image:
+    radial-gradient(ellipse 70% 35% at 22% 18%, rgba(255,255,255,0.75) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 28% at 72% 24%, rgba(255,255,255,0.65) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 18% at 48% 12%, rgba(255,255,255,0.5) 0%, transparent 70%),
+    linear-gradient(180deg, #3c99f5 0%, #7ec2ff 56%, #59a82b 57%, #3f8a18 100%);
+  --os-title-a: #0054e3;
+  --os-title-b: #2f8fff;
+}
+.era-3 {
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255,220,0,0.06) 0 12px, transparent 12px 24px),
+    linear-gradient(180deg, #1d4ed8 0%, #3b82f6 52%, #b91c1c 100%);
+  --os-title-a: #8a0000;
+  --os-title-b: #dc2626;
+}
+.era-4 {
+  background-image:
+    linear-gradient(rgba(16,185,129,0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(16,185,129,0.08) 1px, transparent 1px),
+    linear-gradient(180deg, #0b1929 0%, #0a2540 100%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
+  --os-title-a: #0f172a;
+  --os-title-b: #0d9488;
+}
+.era-5 {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255,0,128,0.08) 0 6px, rgba(0,255,200,0.07) 6px 12px),
+    linear-gradient(135deg, #2b0933 0%, #0f172a 55%, #3d0f1e 100%);
+  --os-title-a: #7e22ce;
+  --os-title-b: #ec4899;
+}
+.era-6 {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(0,255,100,0.06) 0 2px, transparent 2px 4px),
+    radial-gradient(circle at 50% 40%, #142b1b 0%, #060908 100%);
+  --os-title-a: #064e3b;
+  --os-title-b: #10b981;
+}
+.era-7 {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255,0,60,0.12) 0 2px, transparent 2px 5px),
+    radial-gradient(circle at 50% 45%, #3b0518 0%, #050507 100%);
+  --os-title-a: #450a0a;
+  --os-title-b: #ef4444;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--os-font);
+  font-size: 12px;
+  color: var(--os-ink);
+  -webkit-font-smoothing: none;
+  user-select: none;
+}
+
+.os-desktop {
+  background-color: var(--os-desktop-bg);
+  transition: background-color 0.8s ease;
+}
+
+/* Authentic 3D beveled Retro OS surfaces */
+.win-outset {
+  background: var(--os-face);
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #404040,
+    inset 2px 2px 0 #dfdfdf,
+    inset -2px -2px 0 #808080;
+}
+
+.win-inset {
+  background: var(--os-well);
+  box-shadow:
+    inset 1px 1px 0 #404040,
+    inset -1px -1px 0 #ffffff,
+    inset 2px 2px 0 #808080,
+    inset -2px -2px 0 #dfdfdf;
+}
+
+.win-btn {
+  background: var(--os-face);
+  color: var(--os-ink);
+  border: none;
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #404040,
+    inset 2px 2px 0 #dfdfdf,
+    inset -2px -2px 0 #808080;
+  cursor: pointer;
+  font-family: var(--os-font);
+  font-weight: 700;
+  transition: transform 0.04s ease;
+}
+.win-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.win-btn:active:not(:disabled) {
+  box-shadow:
+    inset 1px 1px 0 #404040,
+    inset -1px -1px 0 #ffffff,
+    inset 2px 2px 0 #808080,
+    inset -2px -2px 0 #dfdfdf;
+  transform: translate(1px, 1px);
+}
+.win-btn:disabled {
+  color: #777777;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.win-btn-danger {
+  background: #d92626;
+  color: #fff;
+  box-shadow:
+    inset 1px 1px 0 #ff8a8a,
+    inset -1px -1px 0 #590000,
+    inset 2px 2px 0 #ef4444,
+    inset -2px -2px 0 #8f0e0e;
+}
+.win-btn-ok {
+  background: #15803d;
+  color: #fff;
+  box-shadow:
+    inset 1px 1px 0 #86efac,
+    inset -1px -1px 0 #052e16,
+    inset 2px 2px 0 #22c55e,
+    inset -2px -2px 0 #14532d;
+}
+.win-btn-gold {
+  background: #eab308;
+  color: #111;
+  box-shadow:
+    inset 1px 1px 0 #fef08a,
+    inset -1px -1px 0 #713f12,
+    inset 2px 2px 0 #facc15,
+    inset -2px -2px 0 #a16207;
+}
+
+.win-titlebar {
+  background: linear-gradient(90deg, var(--os-title-a) 0%, var(--os-title-b) 100%);
+  color: var(--os-title-text);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 2px 6px;
+  user-select: none;
+}
+
+.win-titlebar-alert {
+  background: linear-gradient(90deg, #991b1b 0%, #ef4444 100%);
+  animation: blinkTitle 0.9s steps(2, start) infinite;
+}
+
+@keyframes blinkTitle {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.3); }
+}
+
+.win-mono {
+  font-family: var(--os-mono);
+}
+
+.win-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.win-scroll::-webkit-scrollbar {
+  width: 14px;
+}
+.win-scroll::-webkit-scrollbar-track {
+  background: #dfdfdf;
+}
+.win-scroll::-webkit-scrollbar-thumb {
+  background: #c0c0c0;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #404040;
+}
+
+/* Taskbar marching pixel bots */
+@keyframes botMarch {
+  0% { transform: translateX(-40px); }
+  100% { transform: translateX(calc(100vw + 40px)); }
+}
+.bot-march {
+  animation: botMarch linear infinite;
+}
+
+/* Sloppy mascot animations */
+@keyframes sloppyBob {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(-1.5deg); }
+}
+@keyframes sloppyPanic {
+  0%, 100% { transform: translate(0, 0) rotate(-3deg); }
+  25% { transform: translate(-2px, -3px) rotate(3deg); }
+  75% { transform: translate(2px, -1px) rotate(-2deg); }
+}
+.sloppy-idle {
+  animation: sloppyBob 2.6s ease-in-out infinite;
+}
+.sloppy-panic {
+  animation: sloppyPanic 0.35s linear infinite;
+}
+
+/* Subtle CRT scanline overlay in Era 6-7 */
+.crt-overlay {
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.14) 0px,
+      rgba(0, 0, 0, 0.14) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+.era-5-tilt {
+  transform: rotate(-0.5deg);
+}
+.era-6-tilt {
+  transform: rotate(0.45deg);
+}
+
+/* Alternate Timeline Visual Skins */
+.tl-blog2008 {
+  --os-title-a: #1d4ed8;
+  --os-title-b: #60a5fa;
+  --os-desktop-bg: #1e40af;
+}
+.tl-crypto2017 {
+  --os-title-a: #92400e;
+  --os-title-b: #f59e0b;
+  --os-desktop-bg: #292524;
+}
+.tl-neural2032 {
+  --os-title-a: #86198f;
+  --os-title-b: #e879f9;
+  --os-desktop-bg: #1e1b4b;
+}
+.tl-regulators {
+  --os-title-a: #7f1d1d;
+  --os-title-b: #dc2626;
+  --os-desktop-bg: #1c1917;
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-100%); }
+}
+.ticker-run {
+  animation: marquee 18s linear infinite;
+}
+
+@keyframes floatPop {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -62px) scale(1.18); }
+}
+.float-pop {
+  animation: floatPop 0.85s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes foilShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.foil-cyan {
+  background: linear-gradient(135deg, #0ea5e9, #a5f3fc, #0284c7, #38bdf8);
+  background-size: 200% 200%;
+  animation: foilShimmer 4s ease infinite;
+}
+.foil-gold {
+  background: linear-gradient(135deg, #ca8a04, #fef08a, #eab308, #f59e0b);
+  background-size: 200% 200%;
+  animation: foilShimmer 3.6s ease infinite;
+}
+.foil-crimson {
+  background: linear-gradient(135deg, #b91c1c, #fca5a5, #dc2626, #f43f5e);
+  background-size: 200% 200%;
+  animation: foilShimmer 3.2s ease infinite;
+}
+
+.reduced-motion * {
+  animation: none !important;
+  transition: none !important;
+}
