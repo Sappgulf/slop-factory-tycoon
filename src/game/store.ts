@@ -1,3 +1,4 @@
+import { isFloorShiftOpen } from './shiftEntry';
 import { postMeme, type MemeKind } from './memes';
 import { issueOperations, readOperations, type OpCommand } from './operations';
 import { type Directive, issueDirective } from './strategy';
@@ -44,7 +45,7 @@ import { ClassId, EndingType, FlavorMix, GameState, IngestSource, MonetizeOutlet
 // Keep mutable sim state outside React for smooth 60fps logic and zero wasted allocations
 let liveState: GameState = (() => {
   const saved = loadGame(activeSaveSlot()) ?? loadGame();
-  return saved ? hydrateState(saved) : createInitialState();
+  return saved ? hydrateState(isFloorShiftOpen() ? {...saved,lastSavedAt:Date.now()} : saved) : createInitialState();
 })();
 
 let suspendedCareer: GameState | null = null;
@@ -431,6 +432,15 @@ export function startGameLoop() {
   const frame = (now: number) => {
     const dt = (now - lastTime) / 1000;
     lastTime = now;
+    if (isFloorShiftOpen()) {
+      saveAccum += dt;
+      if (saveAccum >= 10) {
+        saveAccum = 0;
+        saveGame(liveState);
+      }
+      requestAnimationFrame(frame);
+      return;
+    }
     const wasDailyFinished = !!liveState.daily?.result;
     stepSimulation(liveState, dt);
     if (!wasDailyFinished && liveState.daily?.result) saveGame(liveState);

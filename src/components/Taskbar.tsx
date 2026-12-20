@@ -14,6 +14,7 @@ export function Taskbar({
   onStartNew,
   onCascade,
   onOpenSubway,
+  onFloorShift,
 }: {
   s: GameState;
   isMobile: boolean;
@@ -25,6 +26,7 @@ export function Taskbar({
   onStartNew: () => void;
   onCascade: () => void;
   onOpenSubway: () => void;
+  onFloorShift: () => void;
 }) {
   const unreadDMs = s.dms.filter((d) => !d.read && !d.resolved).length;
   const botCount = s.era >= 5 ? 5 : s.era >= 3 ? 4 : s.era >= 2 ? 3 : s.era >= 1 ? 2 : 0;
@@ -89,6 +91,9 @@ export function Taskbar({
             </span>
           </div>
           <div className="flex-1 min-w-0 overflow-y-auto overscroll-contain win-scroll px-1">
+            <button onClick={onFloorShift} className="flex w-full items-center gap-2 min-h-[44px] p-2 text-left text-[12px] bg-[#fae4a2] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white">
+              <RetroIcon name="factory_cam" size={16}/><b>Play Factory Shift</b>
+            </button>
             {visibleWins.map((w) => (
               <button
                 key={w.id}

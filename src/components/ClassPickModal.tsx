@@ -12,6 +12,7 @@ export function ClassPickModal({
   onDaily,
   getDailyCode,
   onLeaveDaily,
+  onFloorShift,
 }: {
   s: GameState;
   onStart: (classId: ClassId, timelineId: TimelineId, seed?: string) => void;
@@ -19,6 +20,7 @@ export function ClassPickModal({
   onDaily: (code: string) => boolean;
   getDailyCode: () => string | undefined;
   onLeaveDaily: () => void;
+  onFloorShift: () => void;
 }) {
   const [cls, setCls] = useState<ClassId>(s.classId);
   const [tl, setTl] = useState<TimelineId>(s.timelineId);
@@ -52,6 +54,10 @@ export function ClassPickModal({
             <DailyDesk saveCode={dailyCode} onPlay={onDaily} onBack={s.daily ? onCancel ?? onLeaveDaily : ()=>setDailyOpen(false)} />
             {s.daily && <button className="win-btn min-h-[44px]" onClick={onLeaveDaily}>Save &amp; return to career</button>}
           </> : <>
+          <button className="win-btn win-btn-gold min-h-[52px] py-2 px-3 text-left" onClick={onFloorShift}>
+            <b className="block text-[13px]">Play Factory Shift</b>
+            <span className="block text-[10px]">5-minute floor challenge · route power and beat the delivery clock · separate save</span>
+          </button>
           <button className="win-btn min-h-[44px] font-bold" onClick={()=>setDailyOpen(true)}>
             Cursed Shift of the Day <span className="font-normal">· separate from your career</span>
           </button>
