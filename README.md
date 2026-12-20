@@ -18,12 +18,6 @@
 - **Extra Chaos:** *Sloppy* the sweating goblin-paperclip mascot (desktop + mobile mini bar), marching taskbar protest bots, Era 3+ Adware spam popups, playable `SUBWAY_FOCUS.EXE` 3-lane runner, `VC_PITCH_BINGO.EXE`, BSOD Shadowban Apology QTE, Spot the Human Captcha, procedural Web Audio + optional Ambient CRT hum, and haptic mobile bursts.
 - **Hotkeys:** `Space` Post Slop · `1`–`4` Content Mode · `O` Overclock · `T` Tile Windows · `M` Mute.
 
-## Factory Shift
-Select **Play Factory Shift** on boot or in the Start menu, or open `/#factory-shift` directly.
-This is a five-minute factory run, separate from your Career and Cursed Shift saves.
-Move actual batches through press, pack, and dispatch. Route power to the stage you need,
-watch batch freshness and quality, and compare your delivery receipt to the rival.
-
 ## Run the floor
 1. Boot and open **Shift memo** in Notepad. Pick discounted bots, faster belts, or stronger manual posts. Each era adds one permanent decision for the current run.
 2. Open **Factory Cam** (on phones: **SLOP → FACTORY_CAM.EXE**). Watch where crates pile up. Boost that station, or split the crew evenly to avoid creating the next bottleneck.

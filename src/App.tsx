@@ -1,6 +1,4 @@
-import { isFloorShiftOpen, setFloorShiftOpen } from './game/shiftEntry';
-import { saveGame } from './game/save';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CanvasFX, emitFloatBurst } from './components/CanvasFX';
 import { DailyResults, RunStatus } from './components/DailyShift';
 import { ClassPickModal } from './components/ClassPickModal';
@@ -28,28 +26,14 @@ import { StatsWin } from './components/windows/StatsWin';
 import { TaskMgrWin } from './components/windows/TaskMgrWin';
 import { UpgradesWin } from './components/windows/UpgradesWin';
 import { fmt, fmtMoney, fmtPct } from './game/format';
-import { getLiveState, startGameLoop, useGameStore } from './game/store';
+import { startGameLoop, useGameStore } from './game/store';
 import { WindowId } from './game/types';
-
-const ShiftRun = lazy(() => import('./components/ShiftRun').then(module => ({ default: module.ShiftRun })));
 
 export default function App() {
   const s = useGameStore((st) => st.s);
   const act = useGameStore((st) => st.act);
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 900);
   const [subwayOpen, setSubwayOpen] = useState(false);
-  const [floorShift, setFloorShift] = useState(isFloorShiftOpen);
-  const launchFloorShift = () => {
-    setSubwayOpen(false);
-    act.toggleStart(false);
-    saveGame(getLiveState());
-    setFloorShiftOpen(true);
-    setFloorShift(true);
-  };
-  const closeFloorShift = () => {
-    setFloorShiftOpen(false);
-    setFloorShift(false);
-  };
 
   const showingDaily = Boolean(s.daily?.result);
   const showingEnding = Boolean(!showingDaily && s.ending && s.activeModal !== 'class_pick');
@@ -63,7 +47,6 @@ export default function App() {
     startGameLoop();
     const onResize = () => setIsMobile(window.innerWidth < 900);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isFloorShiftOpen()) return;
       const st = useGameStore.getState().s;
       const storeAct = useGameStore.getState().act;
       if (e.key === 'Escape') {
@@ -98,14 +81,9 @@ export default function App() {
         else if (lower === 'm') storeAct.toggleMute();
       }
     };
-    const onHashChange = () => {
-      if (location.hash === '#factory-shift' && !isFloorShiftOpen()) launchFloorShift();
-    };
-    window.addEventListener('hashchange', onHashChange);
     window.addEventListener('resize', onResize);
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);
     };
@@ -113,10 +91,10 @@ export default function App() {
 
   // Auto-dismiss toast after 4.2s
   useEffect(() => {
-    if (!s.toast || floorShift) return;
+    if (!s.toast) return;
     const id = window.setTimeout(() => act.dismissToast(), 4200);
     return () => window.clearTimeout(id);
-  }, [s.toast?.id, floorShift]);
+  }, [s.toast?.id]);
 
   const desktopIcons: { id: WindowId; label: string; minEra: number }[] = [
     { id: 'notepad', label: 'Slop.exe', minEra: 0 },
@@ -189,15 +167,6 @@ export default function App() {
     if (id === 'nothing') return 'era-6-tilt';
     return '';
   };
-
-  if (floorShift) return <Suspense fallback={
-    <main aria-label="Loading Factory Shift" className="min-h-dvh grid place-items-center bg-[#213c36] p-4">
-      <div className="win-outset p-4 text-center">
-        <p role="status">Clocking in to Factory Shift…</p>
-        <button className="win-btn mt-2 px-2 py-1" onClick={closeFloorShift}>Return to Slop OS</button>
-      </div>
-    </main>
-  }><ShiftRun onExit={closeFloorShift} /></Suspense>;
 
   const tlSkin = s.timelineId === 'prime' ? '' : `tl-${s.timelineId}`;
 
@@ -416,7 +385,6 @@ export default function App() {
         onOpenSettings={() => act.setModal('settings')}
         onOpenAchievements={() => act.setModal('achievements')}
         onStartNew={() => act.setModal('class_pick')}
-        onFloorShift={launchFloorShift}
         onCascade={act.cascade}
         onOpenSubway={() => {
           setSubwayOpen(true);
@@ -473,7 +441,6 @@ export default function App() {
           s={s}
           onStart={(c, t, seed) => act.newRun(c, t, seed)}
           onDaily={act.openDaily}
-          onFloorShift={launchFloorShift}
           getDailyCode={act.dailyCode}
           onLeaveDaily={act.leaveDaily}
           onCancel={s.needsClassPick ? undefined : () => act.setModal(null)}
