@@ -296,3 +296,17 @@ runTest('A corrupt save falls back to the previous valid checkpoint; reset clear
 });
 
 console.log('ALL TESTS PASSED ✓');
+
+runTest('Posting credits Slop but never claims a full intake accepted cargo', () => {
+  const s = createInitialState(undefined, { seed:'BACKLOG', skipClassPick:true });
+  s.strategy.queue[0] = 12;
+  const full = clickGenerate(s);
+  assert(full.gained > 0);
+  assert.equal(full.freightQueued,0);
+  assert.equal(s.strategy.queue[0],12);
+  s.strategy.queue[0] = 11.75;
+  assert.equal(clickGenerate(s).freightQueued,.25);
+  assert.equal(s.strategy.queue[0],12);
+  s.strategy.queue[0] = 0;
+  assert.equal(clickGenerate(s).freightQueued,1);
+});

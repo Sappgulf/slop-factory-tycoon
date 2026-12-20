@@ -920,8 +920,8 @@ export function stepSimulation(state: GameState, rawDt: number) {
   recomputeDerived(state);
 }
 
-export function clickGenerate(state: GameState): { gained: number; isCrit: boolean; emDashes: number } {
-  if (state.ending || state.daily?.result || state.needsClassPick || state.activeModal) return { gained: 0, isCrit: false, emDashes: 0 };
+export function clickGenerate(state: GameState): { gained: number; isCrit: boolean; emDashes: number; freightQueued: number } {
+  if (state.ending || state.daily?.result || state.needsClassPick || state.activeModal) return { gained: 0, isCrit: false, emDashes: 0, freightQueued: 0 };
   state.clicks++;
 
   const maxCombo = hasRelic(state, 'algo_bless') ? 14 : 8;
@@ -946,7 +946,7 @@ export function clickGenerate(state: GameState): { gained: number; isCrit: boole
 
   state.mrr += sale;
   state.strategy.receipts += sale;
-  addBatch(state,1);
+  const freightQueued = addBatch(state,1);
   if (state.clicks >= 100) unlockAchievement(state, 'clicks_100');
 
   if (state.contentMode === 'rage' && state.era >= 3) state.heat = Math.min(100, state.heat + 1.2);
@@ -979,7 +979,7 @@ export function clickGenerate(state: GameState): { gained: number; isCrit: boole
   if (isCrit) sfxCrit();
   else sfxClick(state.combo);
 
-  return { gained, isCrit, emDashes: em };
+  return { gained, isCrit, emDashes: em, freightQueued };
 }
 
 export function buyGenerator(state: GameState, genId: string): boolean {

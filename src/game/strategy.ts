@@ -134,6 +134,7 @@ export function addBatch(s:GameState,qty:number,source=s.ingest){
   d.queue[0]+=n;
   if(source==='humans'||source==='reddit2016')d.humanCargo[0]+=n*(source==='humans'?1:.45);
   if(source==='bot_loop'||source==='scrape')d.machineCargo[0]+=n*(source==='bot_loop'?1:.5);
+  return n;
 }
 export function stepFloor(s:GameState,dt:number):void{
   const docket = s.strategy.operations.order;

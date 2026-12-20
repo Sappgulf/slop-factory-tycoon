@@ -122,6 +122,7 @@ export default function App() {
             onClickPost={act.clickPost}
             onSetMode={act.setMode}
             onBribe={act.bribe}
+            onOpenFactory={() => act.openWin('factory_cam')}
             onTriggerEnding={act.chooseEnding}
           />
         );
