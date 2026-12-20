@@ -1,3 +1,4 @@
+import './memeSuite';
 import './operationsSuite';
 import './dailySuite';
 import './strategySuite';

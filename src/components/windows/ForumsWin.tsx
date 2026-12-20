@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { MemeArchive, MemeCard, MemeDesk, WireBanner } from '../MemeDesk';
+import '../../memes.css';
 import { fmt } from '../../game/format';
 import { GameState } from '../../game/types';
 
@@ -10,8 +13,11 @@ export function ForumsWin({
   onDrown: () => void;
   onFeedAct: (id: string, action: 'amplify' | 'ratio' | 'fact' | 'dogma') => void;
 }) {
+  const [tab,setTab]=useState<'feed'|'press'|'folder'>('feed');
+  const [selected,setSelected]=useState<string|null>(null);
+  const [printed,setPrinted]=useState(false);
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-1 p-1.5">
+    <div className="slop-forums flex-1 min-h-0 flex flex-col gap-1 p-1.5">
       {/* Banner */}
       <div className="bg-[#000080] text-[#facc15] px-2 py-1 flex items-center justify-between text-[10px] font-black border border-black">
         <span>SLOP FORUMS v0.98 — {s.dir.toFixed(1)}% BOT</span>
@@ -49,12 +55,22 @@ export function ForumsWin({
         </div>
       )}
 
+      <nav className="meme-nav" aria-label="Forums sections">
+        <button className="win-btn" aria-pressed={tab==='feed'} onClick={()=>{setTab('feed');setPrinted(false)}}>Feed</button>
+        <button className="win-btn" aria-pressed={tab==='press'} onClick={()=>setTab('press')}>Meme press</button>
+        <button className="win-btn" aria-pressed={tab==='folder'} onClick={()=>setTab('folder')}>Folder ({s.memeDesk.published})</button>
+      </nav>
+      {printed&&tab==='feed'&&<p className="meme-printed" role="status">Meme published · check the factory queue.</p>}
+      {tab!=='feed' ? <div key={tab} className="flex-1 min-h-0 win-inset win-scroll">
+        {tab==='press'?<MemeDesk s={s} id={selected} onPick={setSelected} onPublished={()=>{setTab('feed');setPrinted(true)}}/>:<MemeArchive s={s}/>}
+      </div> : <>
       {/* Feed List */}
-      <div className="flex-1 min-h-0 win-inset bg-white p-1.5 win-scroll flex flex-col gap-1.5">
+      <div key="feed" className="meme-feed flex-1 min-h-0 win-inset p-1.5 win-scroll flex flex-col gap-1.5">
+        <WireBanner s={s}/>
         {s.feed.map((post) => (
           <article
             key={post.id}
-            className={`border p-1.5 text-[11px] leading-snug ${
+            className={`meme-entry border p-1.5 text-[11px] leading-snug ${
               post.isMeta
                 ? 'bg-[#09090b] text-[#4ade80] border-[#22c55e] win-mono'
                 : post.isHuman
@@ -80,7 +96,7 @@ export function ForumsWin({
                 {post.tag}
               </span>
             </div>
-            <div className="break-words">{post.text}</div>
+            {post.meme?<MemeCard m={post.meme}/>:<div className="break-words">{post.text}</div>}
 
             {/* Delayed Bot Reply Chain */}
             {post.replies.some((r) => r.revealed) && (
@@ -98,6 +114,9 @@ export function ForumsWin({
             {/* Interactive Pills */}
             <div className="flex items-center flex-wrap gap-1 mt-1 pt-1 border-t border-black/10 text-[9px]">
               <span className="mr-auto opacity-75">♥ {fmt(post.likes)}</span>
+              {!post.meme&&<button disabled={post.wasRemixed} type="button" onClick={()=>{setSelected(post.id);setTab('press')}} className="win-btn meme-action">
+                {post.wasRemixed?'PRINTED':'REMIX'}
+              </button>}
               <button
                 disabled={post.isAmplified}
                 onClick={() => onFeedAct(post.id, 'amplify')}
@@ -131,6 +150,7 @@ export function ForumsWin({
           </article>
         ))}
       </div>
+      </>}
     </div>
   );
 }

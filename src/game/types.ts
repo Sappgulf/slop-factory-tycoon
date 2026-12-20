@@ -1,3 +1,4 @@
+import type { MemeDeskState, PostedMeme } from './memes';
 import type { DailyState, Inheritance } from './challenges';
 import type { Strategy } from './strategy';
 export type FactionId = 'grindset' | 'doomer' | 'replyguy' | 'grifter' | 'pedant';
@@ -184,6 +185,8 @@ export type FeedPost = {
   isRatioed?: boolean;
   isAmplified?: boolean;
   isFactChecked?: boolean;
+  wasRemixed?: boolean;
+  meme?: PostedMeme;
   likes: number;
   replies: FeedReply[];
   timestamp: number;
@@ -313,6 +316,7 @@ export type GameState = {
   dogmaTimer: number;
 
   strategy: Strategy;
+  memeDesk: MemeDeskState;
 
   // Owned Stuff
   generators: Record<string, number>;

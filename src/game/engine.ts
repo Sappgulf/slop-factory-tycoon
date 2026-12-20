@@ -1,3 +1,4 @@
+import { readMemeDesk, readPostedMeme } from './memes';
 import { operationsFactor } from './operations';
 import { BOARD_REVIEW, DAILY_COMPUTE, DAILY_SECONDS, dailyPlan, readDaily, readInheritance, settleDaily } from './challenges';
 import { addBatch, freshStrategy, readStrategy, stepFloor, procurement, routeProgress, strategyFactors } from './strategy';
@@ -119,6 +120,7 @@ export function createInitialState(
     dogmaTimer: 0,
 
     strategy: freshStrategy(),
+    memeDesk: readMemeDesk(),
     generators: {
       ...(classId === 'prophet' || hasPerk('infra_boot') ? { intern: 1 } : {}),
     },
@@ -217,6 +219,7 @@ export function hydrateState(saved: Partial<GameState>): GameState {
     meta: { ...defaultMeta(), ...(saved.meta || {}) },
     windows: { ...createInitialWindows(), ...(saved.windows || {}) },
     strategy: readStrategy(saved.strategy),
+    memeDesk: readMemeDesk(saved.memeDesk),
     daily: readDaily(saved.daily),
     inheritance: saved.daily ? null : readInheritance(saved.inheritance),
     mix: { ...base.mix, ...(saved.mix || {}) },
@@ -227,7 +230,9 @@ export function hydrateState(saved: Partial<GameState>): GameState {
     relics: Array.isArray(saved.relics) ? saved.relics : [],
     relicDraftQueue: Array.isArray(saved.relicDraftQueue) ? saved.relicDraftQueue : [],
     feed: Array.isArray(saved.feed) && saved.feed.length > 0
-      ? saved.feed.slice(0, 45).map((p, i) => ({ ...p, id: `${p.id}_h${i}` }))
+      ? saved.feed.slice(0, 42).map((p, i) => ({
+        ...p, id: `${p.id.replace(/(?:_h\d+)+$/, '')}_h${i}`, meme: readPostedMeme(p.meme),
+      }))
       : base.feed,
     dms: Array.isArray(saved.dms) ? saved.dms : [],
     wiki: Array.isArray(saved.wiki) ? saved.wiki : [],

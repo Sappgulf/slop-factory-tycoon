@@ -129,11 +129,11 @@ export function stationRates(s:GameState):number[]{
   const o = operationsFactor(s);
   return [1.16,o.generate*1.05/Math.max(1,load*1.6),o.moderate*1.08/(1+s.heat/62),.94].map((v,i)=>v*speed*(s.strategy.focus===null?1:s.strategy.focus===i?1.85:.86));
 }
-export function addBatch(s:GameState,qty:number){
+export function addBatch(s:GameState,qty:number,source=s.ingest){
   const d=s.strategy, n=Math.min(Math.max(0,12-d.queue[0]),Math.max(0,qty));
   d.queue[0]+=n;
-  if(s.ingest==='humans'||s.ingest==='reddit2016')d.humanCargo[0]+=n*(s.ingest==='humans'?1:.45);
-  if(s.ingest==='bot_loop'||s.ingest==='scrape')d.machineCargo[0]+=n*(s.ingest==='bot_loop'?1:.5);
+  if(source==='humans'||source==='reddit2016')d.humanCargo[0]+=n*(source==='humans'?1:.45);
+  if(source==='bot_loop'||source==='scrape')d.machineCargo[0]+=n*(source==='bot_loop'?1:.5);
 }
 export function stepFloor(s:GameState,dt:number):void{
   const docket = s.strategy.operations.order;

@@ -1,7 +1,8 @@
+import { postMeme, type MemeKind } from './memes';
 import { issueOperations, readOperations, type OpCommand } from './operations';
 import { type Directive, issueDirective } from './strategy';
 import { create } from 'zustand';
-import { setMuted } from './audio';
+import { setMuted, sfxClick, sfxCrit } from './audio';
 import { dailyPlan } from './challenges';
 import {
   acquirePlatform,
@@ -52,6 +53,7 @@ type Store = {
   s: GameState;
   tick: number;
   act: {
+    remix: (id: string, kind: MemeKind, caption: 0 | 1) => boolean;
     operate: (cmd: OpCommand) => void;
     direct: (cmd: Directive) => void;
     clickPost: () => { gained: number; isCrit: boolean; emDashes: number };
@@ -107,6 +109,7 @@ type Store = {
 function snapshot(s: GameState): GameState {
   return {
     ...s,
+    memeDesk: {...s.memeDesk,archive:s.memeDesk.archive.slice()},
     strategy: {...s.strategy,operations:readOperations(s.strategy.operations),queue:[...s.strategy.queue],humanCargo:[...s.strategy.humanCargo],machineCargo:[...s.strategy.machineCargo],choices:{...s.strategy.choices}},
     inheritance: s.inheritance ? {...s.inheritance} : null,
     daily: s.daily ? {...s.daily} : null,
@@ -136,6 +139,14 @@ export const useGameStore = create<Store>((set) => {
     s: snapshot(liveState),
     tick: 0,
     act: {
+      remix: (id, kind, caption) => {
+        if (!postMeme(liveState,id,kind,caption)) return false;
+        recomputeDerived(liveState);
+        if (kind==='deepfried') sfxCrit(); else sfxClick(3);
+        saveGame(liveState);
+        flush();
+        return true;
+      },
       operate: (cmd) => {
         if (!issueOperations(liveState, cmd)) return;
         recomputeDerived(liveState);
