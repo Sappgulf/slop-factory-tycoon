@@ -43,8 +43,23 @@ const read=p=>p.evaluate(k=>{dispatchEvent(new Event('beforeunload'));return JSO
    assert(hired.feed.some(x=>x.tag==='FIRST HIRE'));
    await btn(p,'FEED').click();
    await p.getByText('FIRST HIRE',{exact:true}).waitFor();
+   await btn(p,'POST').click();
+   for(let i=0;i<4;i++)await btn(p,/GENERATE SLOP|FEVER SLOP/).first().click();
+   await btn(p,'FEED').click();
+   const egg=(n)=>p.locator('[data-feed-post^="egg_tape_'+n+'"]');
+   await egg(0).getByRole('button',{name:/Fact-check/}).click();
+   await egg(1).getByText(/completed a full week of stealth/).waitFor();
+   assert.deepEqual((await read(p)).memeDesk.eggTape,['fact']);
+   await p.reload();
+   await btn(p,'FEED').click();
+   await egg(1).getByRole('button',{name:/^Boost/}).click();
+   await egg(2).getByText(/brightness slider/).waitFor();
+   const result=await read(p);
+   assert.deepEqual(result.memeDesk.eggTape,['fact','amplify']);
+   assert.equal(await egg(0).getByRole('button',{name:/Fact-check/}).count(),0);
+
    assert.deepEqual(errors,[]);
-   console.log(engine.name(),'real headline cooldown, reload, one-tap crew, purchase preview and first hire in original desktop OK');
+   console.log(engine.name(),'real headline cooldown, reload, one-tap crew, purchase preview, first hire and persistent branching story in original desktop OK');
   }finally{await b.close();}
  }
 })().catch(e=>{console.error(e);process.exitCode=1;});
