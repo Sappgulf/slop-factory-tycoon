@@ -97,9 +97,14 @@ export default function App() {
         else if (lower === 'm') storeAct.toggleMute();
       }
     };
+    const onHashChange = () => {
+      if (location.hash === '#factory-shift' && !isFloorShiftOpen()) launchFloorShift();
+    };
+    window.addEventListener('hashchange', onHashChange);
     window.addEventListener('resize', onResize);
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);
     };
