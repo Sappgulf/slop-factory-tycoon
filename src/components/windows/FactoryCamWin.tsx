@@ -18,7 +18,7 @@ export function FactoryCamWin({s,onClickBoost}:{s:GameState;onClickBoost:()=>{ga
   <div className="shift-body">
   {tab==='Floor'?<>
     <div className="shift-status"><span>CAM 01 / DISPATCH</span><b>{max>=2?`${STATIONS[jam].toUpperCase()} BACKLOG`:q.some(n=>n>.05)?'BELTS RUNNING':'WAITING FOR COPY'}</b></div>
-    <svg viewBox="0 0 320 100" role="img" aria-label={`Live assembly line. ${q.map((n,i)=>STATIONS[i]+': '+n.toFixed(1)+' lots').join(', ')}`} className="shift-diagram" shapeRendering="crispEdges">
+    <svg viewBox="0 0 320 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`Live assembly line. ${q.map((n,i)=>STATIONS[i]+': '+n.toFixed(1)+' lots').join(', ')}`} className="shift-diagram" shapeRendering="crispEdges">
       <rect width="320" height="100" fill="#172b32"/><path d="M0 18h320M0 84h320" stroke="#36515a"/><path d="M0 77h320" stroke="#93a9a8" strokeWidth="4"/>
       {STATIONS.map((name,i)=>{const x=i*80+3, c=colors[i];const stacks=Math.min(12,Math.ceil(q[i]-.03));return <g key={name} transform={`translate(${x},0)`}>
         <rect x="1" y="9" width="5" height="4" fill={focus===i?'#fff5bd':'#648087'}/><text x="10" y="14" fill="#d6e8e2" fontSize="8">{name.toUpperCase()}</text>
