@@ -49,3 +49,14 @@
  .meme-poster-card figcaption{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @media(pointer:coarse){.egg-choices button{min-height:44px}}
+.meme-wire-action{margin:0 5px 5px;padding:4px 7px;font-size:11px;font-weight:700}
+.meme-feature{background:#f4e6bb;border:1px solid #7c614d;padding:5px 6px;color:#35251e;font:11px/1.4 system-ui,sans-serif}
+.meme-feature header,.meme-feature button{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 6px}
+.meme-feature header{font:700 9px ui-monospace,monospace}
+.meme-feature header small{font-size:10px}
+.meme-feature p{margin:4px 0}
+.meme-feature button{width:100%;padding:4px 6px;text-align:left}
+.meme-feature .meme-feature-note{font-size:10px}
+.meme-hot{color:#8a311d}
+.meme-edition-stamp{width:fit-content;border:1px solid #9a5c37;padding:1px 4px;background:#fff1c5;color:#562c22;font:700 9px ui-monospace,monospace}
+@media(pointer:coarse){.meme-wire-action,.meme-feature button{min-height:44px}}

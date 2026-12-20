@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createInitialState, hydrateState } from '../src/game/engine';
-import { postMeme, currentTrend, currentFlash, FLASH_PERIOD, findMemeSource, memeShareText, readPostedMeme } from '../src/game/memes';
+import { postMeme, featuredPrint, currentTrend, currentFlash, FLASH_PERIOD, findMemeSource, memeShareText, readPostedMeme } from '../src/game/memes';
 import { stepFloor } from '../src/game/strategy';
 
 const fresh = () => createInitialState(undefined,{seed:'TINIEST-WEBSITE',skipClassPick:true});
@@ -53,3 +53,48 @@ const fresh = () => createInitialState(undefined,{seed:'TINIEST-WEBSITE',skipCla
   assert.equal(s.memeDesk.published,0);
 }
 console.log('✓ Meme publishing, irreversible source reuse, share text, dirty shipment, capacity and save/reload checks.');
+
+{
+ const s=fresh();
+ const trend=currentTrend(s), other=trend.kind==='receipts'?'loop':'receipts';
+ const edition={kind:'frontpage',slot:trend.slot} as const;
+ assert.equal(featuredPrint(s,s.feed[0],trend.kind,edition)?.blocked,'Make 4 manual posts to unlock featured editions.');
+ s.clicks=4;s.heat=10;
+ const copy=fresh();copy.clicks=4;
+ const counter={kind:'counter',slot:trend.slot} as const;
+ assert(!postMeme(copy,copy.feed[0].id,trend.kind,0,counter),'cannot counter the trend with the hot format');
+ assert(!postMeme(s,s.feed[0].id,other,0,edition),'cannot front-page an off-trend format');
+ const original={mrr:s.mrr,heat:s.heat,receipts:s.strategy.receipts};
+ const destination=trend.kind==='deepfried'?3:0;
+ s.strategy.queue[destination]=12;
+ assert(!postMeme(s,s.feed[0].id,trend.kind,0,edition),'full line does not charge or spend the slot');
+ assert.equal(s.mrr,original.mrr);
+ s.strategy.queue[destination]=0;
+ assert(postMeme(s,s.feed[0].id,trend.kind,0,edition));
+ assert.equal(s.mrr,original.mrr+12);
+ assert.equal(s.strategy.receipts,original.receipts+12);
+ assert.equal(s.heat,original.heat+6+(trend.kind==='deepfried'?8:trend.kind==='receipts'?-2:0));
+ assert.equal(s.feed[0].meme?.edition,'frontpage');
+ assert.match(memeShareText(s.memeDesk.archive[0]),/Front page/);
+ const restored=hydrateState(JSON.parse(JSON.stringify(s)));
+ restored.playTimeSec=8;
+ const newSource={...fresh().feed[0],id:'alternate_source'};
+ restored.feed.unshift(newSource);
+ assert.equal(restored.memeDesk.archive[0].edition,'frontpage');
+ assert(!postMeme(restored,newSource.id,other,0,counter),'one featured print shared across approaches after reload');
+ assert(postMeme(restored,newSource.id,other,0),'standard prints remain available');
+
+ copy.mrr=10;
+ const base={cred:copy.cred,readers:copy.strategy.readers};
+ assert(postMeme(copy,copy.feed[0].id,other,0,counter));
+ assert.equal(copy.mrr,4);
+ assert.equal(copy.cred,base.cred+2);
+ assert.equal(copy.strategy.readers,base.readers+3);
+ assert.equal(copy.memeDesk.archive[0].edition,'counter');
+
+ const stale=fresh();stale.clicks=4;stale.playTimeSec=FLASH_PERIOD;
+ assert(!postMeme(stale,stale.feed[0].id,currentTrend(stale).kind,0,edition));
+ stale.daily={code:'CURSE-2026-12-19',result:null};
+ assert(!postMeme(stale,stale.feed[0].id,currentTrend(stale).kind,0,{kind:'frontpage',slot:currentTrend(stale).slot}));
+}
+console.log('✓ Featured editions are optional, revalidate the trend, retain their label, and pay only once per cycle.');

@@ -44,8 +44,10 @@ export const MEMES = {
   },
 } as const;
 export type MemeKind = keyof typeof MEMES;
-export type PostedMeme = { kind:MemeKind; caption:0|1; quote:string; handle:string; trend:boolean; art?:'poster-v1'; sourceId?:string };
-export type MemeDeskState = { published:number; trendHits:number; nextAt:number; archive:PostedMeme[]; eggTape?:EggChoice[] };
+export type PrintEdition = { kind:'frontpage'|'counter'; slot:number };
+export const EDITION_LABEL = {frontpage:'Front page',counter:'Counterprint'} as const;
+export type PostedMeme = { kind:MemeKind; caption:0|1; quote:string; handle:string; trend:boolean; edition?:PrintEdition['kind']; art?:'poster-v1'; sourceId?:string };
+export type MemeDeskState = { published:number; trendHits:number; nextAt:number; archive:PostedMeme[]; featuredSlot:number|null; eggTape?:EggChoice[] };
 const kinds=Object.keys(MEMES) as MemeKind[];
 export const memeTemplate = (m:PostedMeme) => m.art==='poster-v1' ? MEMES[m.kind] : LEGACY_MEMES[m.kind];
 export const originalFeedId = (id:string) => id.replace(/(?:_h\d+)+$/, '');
@@ -57,6 +59,7 @@ const finite = (x:unknown) => typeof x==='number' && Number.isFinite(x) && x>=0 
 export function readMemeDesk(raw?:Partial<MemeDeskState>|null):MemeDeskState {
   return {published:Math.floor(finite(raw?.published)),trendHits:Math.floor(finite(raw?.trendHits)),nextAt:finite(raw?.nextAt),
     eggTape:readEggTape(raw?.eggTape),
+    featuredSlot:typeof raw?.featuredSlot==='number'&&Number.isSafeInteger(raw.featuredSlot)&&raw.featuredSlot>=0?raw.featuredSlot:null,
     archive:Array.isArray(raw?.archive) ? raw.archive.slice(0,12).map(readPostedMeme).filter((x):x is PostedMeme=>!!x) : [],
   };
 }
@@ -64,7 +67,8 @@ export function readPostedMeme(raw?:Partial<PostedMeme>|null):PostedMeme|undefin
   if (!raw?.kind || !kinds.includes(raw.kind) || typeof raw.quote!=='string' || typeof raw.handle!=='string') return undefined;
   const sourceId=typeof raw.sourceId==='string' && /^[a-zA-Z0-9_:-]{1,160}$/.test(raw.sourceId) ? originalFeedId(raw.sourceId) : '';
   return {kind:raw.kind,caption:raw.caption===1?1:0,quote:raw.quote.slice(0,160),handle:raw.handle.slice(0,80),trend:raw.trend===true,
-    ...(raw.art==='poster-v1'?{art:raw.art}:{}),...(sourceId?{sourceId}:{})};
+    ...(raw.art==='poster-v1'?{art:raw.art}:{}),
+    ...(raw.edition==='frontpage'||raw.edition==='counter'?{edition:raw.edition}:{}),...(sourceId?{sourceId}:{})};
 }
 export const FLASH_PERIOD=36;
 const FLASHES = [
@@ -79,7 +83,7 @@ const FLASHES = [
 // Presentation gets its own seed stream; looking at a trend never rerolls the simulation.
 export function currentTrend(s:GameState) {
   const slot=Math.floor(s.playTimeSec/FLASH_PERIOD);
-  return {kind:kinds[(hashSeed(s.seed+'-meme-desk')%kinds.length+slot)%kinds.length],left:Math.ceil((slot+1)*FLASH_PERIOD-s.playTimeSec)};
+  return {slot,kind:kinds[(hashSeed(s.seed+'-meme-desk')%kinds.length+slot)%kinds.length],left:Math.ceil((slot+1)*FLASH_PERIOD-s.playTimeSec)};
 }
 export function currentFlash(s:GameState) {
   const slot=Math.floor(s.playTimeSec/FLASH_PERIOD);
@@ -97,15 +101,35 @@ export function memeGate(s:GameState,p:FeedPost|undefined,kind:MemeKind):string|
   return null;
 }
 
-export function memeShareText(m:PostedMeme):string {
-  const def=memeTemplate(m);
-  return `SLOP FORUMS / ${def.name}\n${def.captions[m.caption]}\n> ${m.quote}\nFiled under: ${def.badge}`;
+export function featuredPrint(s:GameState,p:FeedPost|undefined,format:MemeKind,edition:PrintEdition) {
+  const trend=currentTrend(s);
+  const front=edition.kind==='frontpage';
+  const label=EDITION_LABEL[edition.kind];
+  const rewards=front?{cash:12,heat:6,cred:0,readers:0}:{cash:-6,heat:0,cred:2,readers:3};
+  const blocked=s.daily?'Featured editions stay out of Daily.':
+    s.clicks<4?'Make 4 manual posts to unlock featured editions.':
+    !p||eggTapeStep(p)!==null?'Egg Tape has its own remix reward.':
+    edition.slot!==trend.slot?'That trend just ended. Check the new headline.':
+    s.memeDesk.featuredSlot===trend.slot?'Already featured this cycle. You can still print normally.':
+    front&&format!==trend.kind?'Choose the hot format for the front page.':
+    !front&&(format===trend.kind||format==='deepfried')?'Counterprint with an off-trend Listing or Apology.':
+    !front&&s.mrr<6?'You need $6 to counterprint.':
+    memeGate(s,p,format);
+  return {label,rewards,blocked};
 }
 
-export function postMeme(s:GameState, id:string, kind:MemeKind, caption:0|1=0):boolean {
+export function memeShareText(m:PostedMeme):string {
+  const def=memeTemplate(m);
+  return `SLOP FORUMS / ${def.name}\n${def.captions[m.caption]}\n> ${m.quote}\nFiled under: ${def.badge}${m.edition?`\nEdition: ${EDITION_LABEL[m.edition]}`:''}`;
+}
+
+export function postMeme(s:GameState, id:string, kind:MemeKind, caption:0|1=0, edition?:PrintEdition):boolean {
   if(!kinds.includes(kind)||(caption!==0&&caption!==1)) return false;
   const source=s.feed.find(p=>p.id===id);
   if(!source||memeGate(s,source,kind))return false;
+  if(edition&&edition.kind!=='frontpage'&&edition.kind!=='counter')return false;
+  const feature=edition?featuredPrint(s,source,kind,edition):null;
+  if(feature?.blocked)return false;
   const egg=isActiveEggPost(s,source);
   const trend=currentTrend(s).kind===kind;
   const count=memeLots(s,kind);
@@ -120,17 +144,26 @@ export function postMeme(s:GameState, id:string, kind:MemeKind, caption:0|1=0):b
     addBatch(s,count,kind==='receipts'?'humans':'bot_loop');
     if(kind==='receipts')s.heat=Math.max(0,s.heat-2);
   }
+  if(feature&&edition){
+    const r=feature.rewards;
+    s.memeDesk.featuredSlot=edition.slot;
+    s.mrr+=r.cash;
+    if(r.cash>0)s.strategy.receipts+=r.cash;
+    s.heat=Math.min(100,s.heat+r.heat);
+    s.cred+=r.cred;
+    s.strategy.readers+=r.readers;
+  }
   if(egg)resolveEggChoice(s,source,'remix');
   else source.wasRemixed=true;
   s.memeDesk.published++;
   s.memeDesk.trendHits+=Number(trend);
   s.memeDesk.nextAt=s.playTimeSec+7;
-  const data:PostedMeme={kind,caption,quote:source.text.slice(0,160),handle:source.handle.slice(0,80),trend,art:'poster-v1',sourceId:originalFeedId(source.id)};
+  const data:PostedMeme={kind,caption,quote:source.text.slice(0,160),handle:source.handle.slice(0,80),trend,art:'poster-v1',sourceId:originalFeedId(source.id),...(edition?{edition:edition.kind}:{})};
   s.memeDesk.archive.unshift(data);
   s.memeDesk.archive.length=Math.min(12,s.memeDesk.archive.length);
   s.feed.unshift({
     id:`meme_${s.memeDesk.published}_${source.id}`,handle:'@you_from_the_factory',avatar:'🗞',
-    text:MEMES[kind].captions[caption],tag:trend?'ON TREND':'REMIXED',meme:data,likes:trend?64:24,replies:[],
+    text:MEMES[kind].captions[caption],tag:edition?EDITION_LABEL[edition.kind].toUpperCase():trend?'ON TREND':'REMIXED',meme:data,likes:trend?64:24,replies:[],
     timestamp:Date.now(),createdAt:s.playTimeSec,tone:kind==='deepfried'?'rage':kind==='loop'?'brainrot':'wholesome',
   });
   if(s.feed.length>42)s.feed.length=42;

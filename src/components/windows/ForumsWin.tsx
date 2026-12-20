@@ -6,7 +6,7 @@ import { fmt } from '../../game/format';
 import { GameState } from '../../game/types';
 import { EGG_REWARD, eggChoiceLabel, eggTapeStep, isActiveEggPost } from '../../game/data/eggStory';
 import { useGameStore } from '../../game/store';
-import { findMemeSource, type PostedMeme } from '../../game/memes';
+import { findMemeSource, type PostedMeme, type MemeKind, type PrintEdition } from '../../game/memes';
 
 export function ForumsWin({
   s,
@@ -18,6 +18,7 @@ export function ForumsWin({
   onFeedAct: (id: string, action: 'amplify' | 'ratio' | 'fact' | 'dogma') => void;
 }) {
   const [tab,setTab]=useState<'feed'|'press'|'folder'>('feed');
+  const [initialFormat,setInitialFormat]=useState<MemeKind|null>(null);
   const [selected,setSelected]=useState<string|null>(null);
   const [notice,setNotice]=useState('');
   const [sourceJump,setSourceJump]=useState<string|null>(null);
@@ -37,7 +38,7 @@ export function ForumsWin({
 
   function navigate(next:typeof tab){
     setNotice('');setTab(next);
-    if(next==='press')setSelected(null);
+    if(next==='press'){setSelected(null);setInitialFormat(null);}
   }
 
   function jumpToEggFollowup(){
@@ -54,11 +55,17 @@ export function ForumsWin({
     if(jumpToEggFollowup())setNotice(`${action==='amplify'?'Boosted':'Fact-checked'} · ${EGG_REWARD[action]}`);
   }
 
-  function finishPrint(egg:boolean){
+  function finishPrint(egg:boolean,edition?:PrintEdition){
     setTab('feed');
     setSelected(null);
     if(egg)jumpToEggFollowup();
-    setNotice(egg?'Meme published · the Egg Tape continues below.':'Meme published · check the factory queue.');
+    if(edition){
+      const p=useGameStore.getState().s.feed[0];
+      if(p?.meme?.edition===edition.kind)setSourceJump(p.id);
+    }
+    setNotice(egg?'Meme published · the Egg Tape continues below.':
+      edition?.kind==='frontpage'?'Front page printed · $12 booked, Heat raised.':
+      edition?.kind==='counter'?'Counterprint filed · 3 readers and 2 Cred landed.':'Meme published · check the factory queue.');
   }
 
   function goToOriginal(m:PostedMeme){
@@ -113,11 +120,11 @@ export function ForumsWin({
       </nav>
       {notice&&<p className="meme-printed" role="status">{notice}</p>}
       {tab!=='feed' ? <div key={tab} className="flex-1 min-h-0 win-inset win-scroll">
-        {tab==='press'?<MemeDesk s={s} id={selected} onPick={setSelected} onPublished={finishPrint}/>:<MemeArchive s={s} onSource={goToOriginal}/>}
+        {tab==='press'?<MemeDesk s={s} id={selected} initialFormat={initialFormat} onPick={setSelected} onPublished={finishPrint}/>:<MemeArchive s={s} onSource={goToOriginal}/>}
       </div> : <>
       {/* Feed List */}
       <div ref={list} key="feed" className="meme-feed flex-1 min-h-0 win-inset p-1.5 win-scroll flex flex-col gap-1.5">
-        <WireBanner s={s}/>
+        <WireBanner s={s} onFeatured={kind=>{setSelected(null);setInitialFormat(kind);setNotice('');setTab('press')}}/>
         <RivalWire s={s} onFiled={id=>{setNotice('Filed on the wire.');setSourceJump(id)}}/>
         {s.feed.map((post) => {
           const step=eggTapeStep(post), egg=isActiveEggPost(s,post), tape=eggChoiceLabel(post,step===null?undefined:sequence[step]);
@@ -174,7 +181,7 @@ export function ForumsWin({
                 <button disabled={tapeLocked} className="win-btn" onClick={()=>chooseEgg(post.id,'amplify')}>
                   Boost <small>{EGG_REWARD.amplify}</small>
                 </button>
-                <button disabled={tapeLocked} className="win-btn" onClick={()=>{setSelected(post.id);setNotice('');setTab('press')}}>
+                <button disabled={tapeLocked} className="win-btn" onClick={()=>{setSelected(post.id);setInitialFormat(null);setNotice('');setTab('press')}}>
                   Remix <small>{EGG_REWARD.remix}</small>
                 </button>
                 <button disabled={tapeLocked} className="win-btn" onClick={()=>chooseEgg(post.id,'fact')}>
@@ -184,7 +191,7 @@ export function ForumsWin({
             </div>:
             <div className="flex items-center flex-wrap gap-1 mt-1 pt-1 border-t border-black/10 text-[9px]">
               <span className="mr-auto opacity-75">♥ {fmt(post.likes)}</span>
-              {!post.meme&&<button disabled={post.wasRemixed} type="button" onClick={()=>{setSelected(post.id);setNotice('');setTab('press')}} className="win-btn meme-action">
+              {!post.meme&&<button disabled={post.wasRemixed} type="button" onClick={()=>{setSelected(post.id);setInitialFormat(null);setNotice('');setTab('press')}} className="win-btn meme-action">
                 {post.wasRemixed?'PRINTED':'REMIX'}
               </button>}
               <button

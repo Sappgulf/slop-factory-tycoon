@@ -1,5 +1,5 @@
 import { resolveScoop, type ScoopMove } from './rivalScoops';
-import { postMeme, type MemeKind } from './memes';
+import { postMeme, type MemeKind, type PrintEdition } from './memes';
 import { issueOperations, readOperations, type OpCommand } from './operations';
 import { type Directive, issueDirective } from './strategy';
 import { create } from 'zustand';
@@ -55,7 +55,7 @@ type Store = {
   tick: number;
   act: {
     scoop: (id:string,move:ScoopMove)=>boolean;
-    remix: (id: string, kind: MemeKind, caption: 0 | 1) => boolean;
+    remix: (id: string, kind: MemeKind, caption: 0 | 1, edition?:PrintEdition) => boolean;
     operate: (cmd: OpCommand) => void;
     direct: (cmd: Directive) => void;
     clickPost: () => { gained: number; isCrit: boolean; emDashes: number; freightQueued: number; cashEarned: number };
@@ -149,8 +149,8 @@ export const useGameStore = create<Store>((set) => {
         flush();
         return true;
       },
-      remix: (id, kind, caption) => {
-        if (!postMeme(liveState,id,kind,caption)) return false;
+      remix: (id, kind, caption, edition) => {
+        if (!postMeme(liveState,id,kind,caption,edition)) return false;
         recomputeDerived(liveState);
         if (kind==='deepfried') sfxCrit(); else sfxClick(3);
         saveGame(liveState);
