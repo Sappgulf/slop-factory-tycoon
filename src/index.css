@@ -143,6 +143,9 @@ body,
   .win-btn.subway-action, .win-btn.tech-action, .win-btn.shop-action, .win-btn.first-shift-action {
     min-height: 44px;
   }
+  .win-btn.first-shift-dismiss {
+    min-width: 44px;
+  }
   .os-safe-bottom {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }

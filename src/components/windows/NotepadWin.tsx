@@ -261,7 +261,7 @@ function FirstShiftHint({s, onOpenBots, onOpenFactory, onOpenFeed, onDismiss}: {
           <p>{step.text}</p>
         </div>
         <button type="button" onClick={onDismiss} aria-label="Dismiss first shift hint"
-          className="win-btn first-shift-action shrink-0 w-7 min-h-7 max-[899px]:w-11 font-bold text-[13px]">×</button>
+          className="win-btn first-shift-action first-shift-dismiss shrink-0 w-7 min-h-7 font-bold text-[13px]">×</button>
       </div>
       {step.label && <button type="button" onClick={step.run}
         className="win-btn first-shift-action mt-1 min-h-7 px-2 py-0.5 text-[11px] font-bold">{step.label}</button>}
