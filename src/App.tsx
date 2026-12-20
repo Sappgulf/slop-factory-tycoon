@@ -8,7 +8,7 @@ import { OSWindow } from './components/OSWindow';
 import { RelicDraftModal } from './components/RelicDraftModal';
 import { RetroIcon } from './components/RetroIcons';
 import { AchievementsModal, SettingsModal } from './components/SettingsModal';
-import { SloppyMascot } from './components/SloppyMascot';
+import { SloppyMascot, SloppySprite } from './components/SloppyMascot';
 import { SubwayRunner } from './components/SubwayRunner';
 import { Taskbar } from './components/Taskbar';
 import { AimWin } from './components/windows/AimWin';
@@ -235,10 +235,10 @@ export default function App() {
           <div className="w-full h-full p-1 flex flex-col gap-1">
             {/* Compact Tappable Sloppy Bar on Mobile */}
             <button
-              onClick={act.pokeSloppy}
+              onClick={act.pokeSloppy} aria-label="Ask Sloppy for advice"
               className="bg-[#ffffcc] border border-black px-2 py-1 text-left text-[10px] leading-tight shrink-0 flex items-center gap-2 shadow-[2px_2px_0_rgba(0,0,0,0.4)]"
             >
-              <span className="shrink-0 font-black">🤖 </span>
+              <SloppySprite mood={s.sloppyMood} icon/>
               <span className="truncate font-bold text-black">{s.sloppyLine}</span>
             </button>
             <div className="flex-1 min-h-0">

@@ -243,23 +243,6 @@ body,
   animation: botMarch linear infinite;
 }
 
-/* Sloppy mascot animations */
-@keyframes sloppyBob {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-4px) rotate(-1.5deg); }
-}
-@keyframes sloppyPanic {
-  0%, 100% { transform: translate(0, 0) rotate(-3deg); }
-  25% { transform: translate(-2px, -3px) rotate(3deg); }
-  75% { transform: translate(2px, -1px) rotate(-2deg); }
-}
-.sloppy-idle {
-  animation: sloppyBob 2.6s ease-in-out infinite;
-}
-.sloppy-panic {
-  animation: sloppyPanic 0.35s linear infinite;
-}
-
 /* Subtle CRT scanline overlay in Era 6-7 */
 .crt-overlay {
   pointer-events: none;

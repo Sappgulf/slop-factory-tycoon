@@ -1,0 +1,14 @@
+.clip-desk{position:fixed;right:12px;bottom:45px;z-index:900;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:7px;width:min(216px,30vw)}
+.clip-note{position:relative;margin-right:7px;max-width:100%;background:#fff5cc;border:1px solid #243635;box-shadow:3px 3px #041218b8;color:#242a20;font:11px/1.38 system-ui,sans-serif}
+.clip-note p{margin:0;padding:4px 7px 5px;overflow-wrap:anywhere}
+.clip-note-header{display:flex;justify-content:space-between;gap:6px;padding:3px 7px;border-bottom:1px solid #b4a773;background:#e2d8a2;color:#263a30;font:700 9px ui-monospace,monospace}
+.clip-note-header small{font:inherit}
+.clip-note::after{content:'';position:absolute;right:27px;bottom:-5px;width:8px;height:8px;transform:rotate(45deg);background:#fff5cc;border-right:1px solid #243635;border-bottom:1px solid #243635}
+.clip-button{pointer-events:auto;background:transparent;border:0;padding:0;cursor:pointer;line-height:0}
+.clip-sprite,.clip-icon{display:block;flex:none}
+.clip-button:hover{filter:brightness(1.1)}
+.clip-button:focus-visible{outline:2px solid #d9f9b2;outline-offset:2px}
+.clip-button:active .clip-sprite{transform:translateY(2px)}
+@keyframes clip-worry{0%,86%,100%{transform:translateX(0)}89%{transform:translateX(-1px)}93%{transform:translateX(1px)}}
+.clip-alert .clip-sprite{animation:clip-worry 2.3s linear infinite}
+@media(prefers-reduced-motion:reduce){.clip-alert .clip-sprite{animation:none}.clip-button:active .clip-sprite{transform:none}}

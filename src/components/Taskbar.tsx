@@ -1,6 +1,18 @@
 import { GameState, WindowId } from '../game/types';
 import { RetroIcon } from './RetroIcons';
 
+const APP_NAMES:Record<WindowId,string>={
+  notepad:'Posting desk',forums:'Feed & memes',bots:'Hire bots',mrr_paint:'Cash chart',
+  pipeline:'Tune the pipeline',task_mgr:'Rivals & factions',nothing:'Prediction market',
+  graveyard:'Buy websites',encarta:'Fake-history archive',aim:'Messages',
+  upgrades:'Tech upgrades',cap_table:'Ending perks',factory_cam:'Factory floor',stats:'Run stats',
+};
+const START_GROUPS:{title:string;apps:WindowId[]}[]=[
+  {title:'Post & browse',apps:['notepad','forums','aim']},
+  {title:'Run the factory',apps:['bots','factory_cam','upgrades','pipeline','task_mgr']},
+  {title:'Progress & extras',apps:['stats','mrr_paint','cap_table','nothing','graveyard','encarta']},
+];
+
 const PROTEST_SIGNS = ['MORE SLOP!', 'AGREE?', 'DM PDF', 'RATIO!', 'ERROR', 'UNIONIZE!'];
 
 export function Taskbar({
@@ -89,18 +101,24 @@ export function Taskbar({
             </span>
           </div>
           <div className="flex-1 min-w-0 overflow-y-auto overscroll-contain win-scroll px-1">
-            {visibleWins.map((w) => (
-              <button
-                key={w.id}
-                onClick={() => onOpenWin(w.id)}
-                className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-[44px] px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
-              >
-                <RetroIcon name={w.id} size={14} />
-                <span className="font-bold flex-1 min-w-0 break-words">{s.windows[w.id].title.split(/(?<=_)/).map((part, i) => <span key={i}>{part}<wbr /></span>)}</span>
-                {w.badge && <span className="bg-red-600 text-white px-1 text-[9px] font-bold">{w.badge}</span>}
-              </button>
-            ))}
-            <hr className="border-t border-[#808080] border-b border-white my-1" />
+            {START_GROUPS.map(group=>{
+              const available=group.apps.map(id=>visibleWins.find(w=>w.id===id)).filter(w=>w!==undefined);
+              return available.length>0&&<section key={group.title} aria-label={group.title} className="mb-1">
+                <h2 className="bg-[#e9e5d7] text-[#293e43] font-bold px-2 py-1 text-[9px] uppercase tracking-wide border-b border-[#8c9690]">{group.title}</h2>
+                {available.map(w=><button key={w.id} onClick={()=>onOpenWin(w.id)}
+                  className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-[44px] px-2 py-1 text-left text-[11px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer">
+                  <RetroIcon name={w.id} size={14}/>
+                  <span className="flex-1 min-w-0">
+                    <b className="block leading-tight">{APP_NAMES[w.id]}</b>
+                    <span className="block text-[9px] opacity-80 leading-tight break-words">
+                      {s.windows[w.id].title.split(/(?<=_)/).map((part,i)=><span key={i}>{part}<wbr/></span>)}
+                    </span>
+                  </span>
+                  {w.badge&&<span className="bg-red-600 text-white px-1 text-[9px] font-bold">{w.badge}</span>}
+                </button>)}
+              </section>;
+            })}
+            <h2 className="bg-[#e9e5d7] text-[#293e43] font-bold px-2 py-1 text-[9px] uppercase tracking-wide border-b border-[#8c9690]">Desktop controls</h2>
             <button
               onClick={onOpenSubway}
               className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-[44px] px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"

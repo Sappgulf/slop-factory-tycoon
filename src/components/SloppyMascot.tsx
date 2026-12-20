@@ -1,95 +1,61 @@
-import { SloppyMood } from '../game/types';
+import type { SloppyMood } from '../game/types';
+import { CHEEK_SHADOW, EAR_FOLD, EAR_SHADOW, HAT, INK, NOSE, SKIN, WIRE } from './sloppyPixelArt';
+import './sloppy.css';
 
-export function SloppyMascot({
-  mood,
-  line,
-  onClick,
-}: {
-  mood: SloppyMood;
-  line: string;
-  onClick: () => void;
-}) {
-  const isPanic = mood === 'panic' || mood === 'glitch';
-  const showShades = mood === 'cool' || mood === 'money' || mood === 'smug';
+const palette:Record<SloppyMood,[string,string,string]> = {
+  smug:['#a6df1a','#c7ed42','#527c14'], cool:['#98db25','#d3f165','#477914'],
+  money:['#c6e53b','#f4f780','#69831a'], sweating:['#a4d949','#d5e970','#4f8025'],
+  panic:['#c5e34a','#f1f897','#7e9721'], crying:['#a1d95a','#d2f28c','#4e7a30'],
+  glitch:['#59d99b','#99fad0','#257f6b'], sleepy:['#96b94a','#d2d67d','#597931'],
+};
+function PixelFace({mood}:{mood:SloppyMood}){
+  const scared=mood==='panic'||mood==='sweating';
+  const closed=mood==='sleepy'||mood==='crying';
+  return <g data-part="face">
+    {mood==='cool'?<>
+      <path d="M14 21h11v2h3v-2h8v6h-3v2h-4v-4h-4v3h-8v-2h-3z" fill={INK}/>
+      <path d="M16 22h5v1h-5zM29 22h5v1h-5z" fill="#d0b6ef"/>
+    </>:closed?<>
+      <path d="M14 23h2v1h6v-1h2v3h-2v1h-6v-1h-2zM26 23h8v3h-2v1h-5v-1h-1z" fill={INK}/>
+      <path d={mood==='crying'?'M15 27h2v5h-2zM31 27h2v4h-2z':'M16 20h7v1h-7zM27 20h6v1h-6z'} fill={mood==='crying'?'#6ce2ed':'#4b6727'}/>
+    </>:<>
+      <path d={scared?'M14 20h10v9H14zM26 19h8v10h-8z':'M14 22h10v7H14zM26 21h8v7h-8z'} fill={INK}/>
+      <path d={scared?'M16 21h6v6h-6zM27 21h6v6h-6z':'M16 24h6v3h-6zM27 23h6v3h-6z'} fill="#fffbc0"/>
+      <path d={mood==='money'?'M17 24h3v1h-3zM18 23h1v4h-1zM28 23h3v1h-3zM29 22h1v4h-1z':scared?'M18 23h2v3h-2zM29 22h2v3h-2z':'M20 24h2v3h-2zM30 23h2v3h-2z'}
+        fill={mood==='money'?'#bd7a14':INK}/>
+      <path d={scared?'M14 18h4v-1h4v1h-2v1h-6zM27 16h4v1h4v2h-4v-1h-4z':'M14 21h2v-1h5v1h3v2H14zM26 20h2v-1h4v1h2v2h-8z'} fill={INK}/>
+    </>}
+    <path d={scared?'M23 31h5v2h1v2h-2v1h-4v-1h-1v-3h1z':mood==='crying'?'M23 33h2v-2h4v2h1v2h-2v-2h-3v2h-2z':mood==='sleepy'?'M24 32h3v3h-3z':'M21 32h3v1h4v-2h2v3h-2v1h-5v-1h-2z'} fill={INK}/>
+    {(mood==='smug'||mood==='cool'||mood==='money')&&<path d="M27 33h2v1h-2z" fill="#ffef9b"/>}
+    {scared&&<path d="M36 18h1v2h1v3h-2v-1h-1v-2h1z" fill="#86ecef"/>}
+    {mood==='glitch'&&<path d="M11 26h8v1h-8zM27 30h9v1h-9z" fill="#a992ff"/>}
+  </g>;
+}
 
-  return (
-    <div
-      className="hidden md:flex fixed right-3 bottom-12 z-[900] flex-col items-end pointer-events-none max-w-[230px]"
-      aria-live="polite"
-    >
-      {/* Speech Bubble */}
-      <div className="pointer-events-auto relative bg-[#ffffcc] text-black border-2 border-black px-2.5 py-1.5 text-[11px] leading-snug shadow-[3px_3px_0_#000] mb-1.5">
-        <div className="font-bold text-[9px] uppercase tracking-wider text-[#555] mb-0.5">
-          SLOPPY — Helper Bot
-        </div>
-        <div>{line}</div>
-        <div className="w-2.5 h-2.5 bg-[#ffffcc] border-r-2 border-b-2 border-black absolute -bottom-[7px] right-7 rotate-45" />
-      </div>
+export function SloppySprite({mood,icon=false}:{mood:SloppyMood;icon?:boolean}){
+  const [base,lit,dark]=palette[mood];
+  return <svg className={icon?'clip-icon':'clip-sprite'} data-sloppy-mood={mood} data-sloppy-style="pixel-gremlin" aria-hidden="true" focusable="false"
+    width={icon?28:96} height={icon?21:108} viewBox={icon?'0 2 48 36':'0 0 48 54'} shapeRendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+    {!icon&&<g data-part="paperclip">{WIRE.map(({color,path},i)=><path key={i} fill={color} d={path}/>)}</g>}
+    <path data-part="ears" d={SKIN.outline} fill={INK}/>
+    <path d={SKIN.base} fill={base}/>
+    <path d={CHEEK_SHADOW+' '+EAR_SHADOW+' '+EAR_FOLD} fill={dark}/>
+    <path d={SKIN.top+' '+NOSE} fill={lit}/>
+    <path d="M16 32h4v1h-4zM21 28h3v1h-3z" fill={dark}/>
+    <PixelFace mood={mood}/>
+    {HAT.map(({color,path},i)=><path key={i} fill={color} d={path}/>)}
+  </svg>;
+}
 
-      {/* Expressive Goblin-Paperclip SVG */}
-      <button
-        onClick={onClick}
-        title="Click Sloppy for unsolicited advice"
-        className={`pointer-events-auto bg-transparent border-0 p-0 cursor-pointer ${
-          isPanic ? 'sloppy-panic' : 'sloppy-idle'
-        }`}
-      >
-        <svg width="86" height="96" viewBox="0 0 86 96">
-          {/* Paperclip body */}
-          <path
-            d="M28 74 V24 C28 10 58 10 58 24 V70 C58 84 22 84 22 68 V34"
-            fill="none"
-            stroke="#111"
-            strokeWidth="12"
-            strokeLinecap="round"
-          />
-          <path
-            d="M28 74 V24 C28 10 58 10 58 24 V70 C58 84 22 84 22 68 V34"
-            fill="none"
-            stroke="#cbd5e1"
-            strokeWidth="6.5"
-            strokeLinecap="round"
-          />
-          {/* Goblin ears */}
-          <polygon points="16,38 4,30 14,48" fill="#4ade80" stroke="#000" strokeWidth="2.2" />
-          <polygon points="70,38 82,30 72,48" fill="#4ade80" stroke="#000" strokeWidth="2.2" />
-          {/* Goblin head */}
-          <ellipse cx="43" cy="40" rx="22" ry="18" fill={mood === 'glitch' ? '#22d3ee' : '#4ade80'} stroke="#000" strokeWidth="2.4" />
-          {/* Sweat drops */}
-          {(mood === 'sweating' || mood === 'panic' || mood === 'smug') && (
-            <>
-              <ellipse cx="22" cy="24" rx="2.5" ry="4" fill="#38bdf8" stroke="#000" strokeWidth="1" />
-              <ellipse cx="64" cy="22" rx="2.5" ry="4" fill="#38bdf8" stroke="#000" strokeWidth="1" />
-            </>
-          )}
-          {/* Eyes or shades */}
-          {showShades ? (
-            <>
-              <rect x="26" y="31" width="14" height="9" rx="1" fill="#09090b" stroke="#000" strokeWidth="1.5" />
-              <rect x="46" y="31" width="14" height="9" rx="1" fill="#09090b" stroke="#000" strokeWidth="1.5" />
-              <line x1="40" y1="34" x2="46" y2="34" stroke="#000" strokeWidth="2.2" />
-              <line x1="28" y1="33" x2="33" y2="33" stroke="#fff" strokeWidth="1.4" opacity="0.7" />
-              <line x1="48" y1="33" x2="53" y2="33" stroke="#fff" strokeWidth="1.4" opacity="0.7" />
-            </>
-          ) : (
-            <>
-              <circle cx="34" cy="36" r="5" fill="#fff" stroke="#000" strokeWidth="1.8" />
-              <circle cx="52" cy="36" r="5" fill="#fff" stroke="#000" strokeWidth="1.8" />
-              <circle cx={mood === 'panic' ? 35 : 34} cy="36" r={mood === 'panic' ? 1.8 : 2.5} fill="#000" />
-              <circle cx={mood === 'panic' ? 51 : 52} cy="36" r={mood === 'panic' ? 1.8 : 2.5} fill="#000" />
-            </>
-          )}
-          {/* Mouth */}
-          {mood === 'panic' || mood === 'crying' ? (
-            <ellipse cx="43" cy="49" rx="7" ry="5" fill="#7f1d1d" stroke="#000" strokeWidth="1.8" />
-          ) : (
-            <path d="M32 47 Q43 56 54 47" fill="#7f1d1d" stroke="#000" strokeWidth="1.8" />
-          )}
-          {/* Little waving arms */}
-          <path d="M22 60 Q10 54 8 44" fill="none" stroke="#94a3b8" strokeWidth="4" strokeLinecap="round" />
-          <path d="M64 60 Q76 54 78 44" fill="none" stroke="#94a3b8" strokeWidth="4" strokeLinecap="round" />
-        </svg>
-      </button>
+export function SloppyMascot({mood,line,onClick}:{mood:SloppyMood;line:string;onClick:()=>void}){
+  return <aside className="clip-desk" aria-label="Sloppy the helper">
+    <div className="clip-note" aria-live="polite">
+      <div className="clip-note-header"><b>SLOPPY</b><small>HELPER BOT</small></div>
+      <p>{line}</p>
     </div>
-  );
+    <button type="button" onClick={onClick} aria-label="Ask Sloppy for advice" title="Click Sloppy for unsolicited advice"
+      className={`clip-button${mood==='panic'||mood==='glitch'?' clip-alert':''}`}>
+      <SloppySprite mood={mood}/>
+    </button>
+  </aside>;
 }
