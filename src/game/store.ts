@@ -2,6 +2,7 @@ import { issueOperations, readOperations, type OpCommand } from './operations';
 import { type Directive, issueDirective } from './strategy';
 import { create } from 'zustand';
 import { setMuted } from './audio';
+import { dailyPlan } from './challenges';
 import {
   acquirePlatform,
   answerCaptcha,
@@ -13,6 +14,7 @@ import {
   clickGenerate,
   closeAdPopup,
   createInitialState,
+  createDailyRun,
   drownHumanClick,
   focusWindow,
   grantRetentionBuff,
@@ -35,14 +37,16 @@ import {
   triggerControlledPanic,
   triggerEnding,
 } from './engine';
-import { clearSave, loadGame, saveGame } from './save';
+import { activeSaveSlot, clearSave, loadGame, saveGame, selectSaveSlot } from './save';
 import { ClassId, EndingType, FlavorMix, GameState, IngestSource, MonetizeOutlet, TimelineId, WindowId } from './types';
 
 // Keep mutable sim state outside React for smooth 60fps logic and zero wasted allocations
 let liveState: GameState = (() => {
-  const saved = loadGame();
+  const saved = loadGame(activeSaveSlot()) ?? loadGame();
   return saved ? hydrateState(saved) : createInitialState();
 })();
+
+let suspendedCareer: GameState | null = null;
 
 type Store = {
   s: GameState;
@@ -90,6 +94,9 @@ type Store = {
     dismissAway: () => void;
     chooseEnding: (e: EndingType) => void;
     buyPerk: (id: string) => void;
+    dailyCode: () => string | undefined;
+    openDaily: (code: string, replay?: boolean) => boolean;
+    leaveDaily: () => void;
     newRun: (classId: ClassId, timelineId: TimelineId, seed?: string) => void;
     importRaw: (saved: Partial<GameState>) => void;
     hardReset: () => void;
@@ -101,6 +108,8 @@ function snapshot(s: GameState): GameState {
   return {
     ...s,
     strategy: {...s.strategy,operations:readOperations(s.strategy.operations),queue:[...s.strategy.queue],humanCargo:[...s.strategy.humanCargo],machineCargo:[...s.strategy.machineCargo],choices:{...s.strategy.choices}},
+    inheritance: s.inheritance ? {...s.inheritance} : null,
+    daily: s.daily ? {...s.daily} : null,
     windows: { ...s.windows },
     feed: s.feed.slice(),
     dms: s.dms.slice(),
@@ -324,18 +333,56 @@ export const useGameStore = create<Store>((set) => {
         saveGame(liveState);
         flush();
       },
+      dailyCode: () => loadGame('daily')?.daily?.code,
+      openDaily: (code, replay) => {
+        const plan = dailyPlan(code);
+        if (!plan) return false;
+        const saved = loadGame('daily');
+        if (!liveState.daily) {
+          saveGame(liveState);
+          suspendedCareer = liveState;
+        } else if (!replay && liveState.daily.code === plan.code) {
+          liveState.activeModal = null;
+          flush();
+          return true;
+        }
+        liveState = saved?.daily?.code === plan.code && !replay
+          ? hydrateState(saved)
+          : createDailyRun(plan.code, liveState.meta)!;
+        saveGame(liveState);
+        selectSaveSlot('daily');
+        flush();
+        return true;
+      },
+      leaveDaily: () => {
+        if (!liveState.daily) return;
+        saveGame(liveState);
+        const career = suspendedCareer ?? loadGame();
+        liveState = career ? hydrateState({ ...career, lastSavedAt: Date.now() }) : createInitialState();
+        suspendedCareer = null;
+        saveGame(liveState);
+        selectSaveSlot('career');
+        flush();
+      },
       newRun: (classId, timelineId, seed) => {
+        if (liveState.daily) return;
         liveState = startNewRun(liveState, classId, timelineId, seed);
         saveGame(liveState);
         flush();
       },
       importRaw: (saved) => {
         saveGame(liveState);
-        liveState = hydrateState(saved);
+        if (saved.daily && !liveState.daily) suspendedCareer = liveState;
+        const next = hydrateState(saved);
+        liveState = next;
+        if (!next.daily) suspendedCareer = null;
         saveGame(liveState);
+        selectSaveSlot(liveState.daily ? 'daily' : 'career');
         flush();
       },
       hardReset: () => {
+        if (liveState.daily) return;
+        suspendedCareer = null;
         clearSave();
         liveState = createInitialState();
         flush();
@@ -364,7 +411,9 @@ export function startGameLoop() {
   const frame = (now: number) => {
     const dt = (now - lastTime) / 1000;
     lastTime = now;
+    const wasDailyFinished = !!liveState.daily?.result;
     stepSimulation(liveState, dt);
+    if (!wasDailyFinished && liveState.daily?.result) saveGame(liveState);
 
     uiAccum += dt;
     saveAccum += dt;

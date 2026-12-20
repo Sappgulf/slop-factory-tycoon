@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CanvasFX, emitFloatBurst } from './components/CanvasFX';
+import { DailyResults, RunStatus } from './components/DailyShift';
 import { ClassPickModal } from './components/ClassPickModal';
 import { EndingScreen } from './components/EndingScreen';
 import { MiniGamesOverlay } from './components/MiniGames';
@@ -34,10 +35,11 @@ export default function App() {
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 900);
   const [subwayOpen, setSubwayOpen] = useState(false);
 
+  const showingDaily = Boolean(s.daily?.result);
   const showingEnding = Boolean(s.ending && s.activeModal !== 'class_pick');
-  const showingMiniGame = !s.ending && !s.activeModal && s.miniGame.type !== 'none';
-  const showingRelic = !s.ending && !s.activeModal && !showingMiniGame && s.relicDraftQueue.length > 0;
-  const blockingOverlay = Boolean(s.activeModal || showingEnding || showingMiniGame || showingRelic);
+  const showingMiniGame = !showingDaily && !s.ending && !s.activeModal && s.miniGame.type !== 'none';
+  const showingRelic = !showingDaily && !s.ending && !s.activeModal && !showingMiniGame && s.relicDraftQueue.length > 0;
+  const blockingOverlay = Boolean(showingDaily || s.activeModal || showingEnding || showingMiniGame || showingRelic);
   const showingAway = Boolean(s.awayMessage && !blockingOverlay);
   const desktopInert = blockingOverlay || showingAway;
 
@@ -57,7 +59,7 @@ export default function App() {
       }
       if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey ||
           (e.target instanceof Element && e.target.closest('input, textarea, select, button, a[href], summary, [contenteditable], [role="button"], [role="slider"]')) ||
-          st.activeModal || st.ending || st.needsClassPick || st.startMenuOpen ||
+          st.activeModal || st.ending || st.daily?.result || st.needsClassPick || st.startMenuOpen ||
           st.miniGame.type !== 'none' || st.relicDraftQueue.length > 0 || st.awayMessage) return;
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
@@ -215,6 +217,8 @@ export default function App() {
           </button>
         </div>
       </div>
+
+      {(s.daily || s.inheritance) && <RunStatus s={s} onLeave={act.leaveDaily} />}
 
       {/* Main Desktop Area */}
       <main
@@ -436,6 +440,9 @@ export default function App() {
         <ClassPickModal
           s={s}
           onStart={(c, t, seed) => act.newRun(c, t, seed)}
+          onDaily={act.openDaily}
+          getDailyCode={act.dailyCode}
+          onLeaveDaily={act.leaveDaily}
           onCancel={s.needsClassPick ? undefined : () => act.setModal(null)}
         />
       )}
@@ -452,6 +459,8 @@ export default function App() {
       {s.activeModal === 'achievements' && (
         <AchievementsModal s={s} onClose={() => act.setModal(null)} />
       )}
+      {showingDaily && s.daily && <DailyResults s={s} onLeave={act.leaveDaily}
+        onReplay={() => act.openDaily(s.daily!.code, true)} />}
       {showingEnding && <EndingScreen
         s={s}
         onNewRun={() => act.setModal('class_pick')}

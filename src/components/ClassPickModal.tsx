@@ -2,19 +2,30 @@ import { useState } from 'react';
 import { CLASSES, TIMELINES } from '../game/data/classes';
 import { ClassId, GameState, TimelineId } from '../game/types';
 import { RetroIcon } from './RetroIcons';
+import { DailyDesk } from './DailyShift';
+import { INHERITANCE_TERMS } from '../game/challenges';
 
 export function ClassPickModal({
   s,
   onStart,
   onCancel,
+  onDaily,
+  getDailyCode,
+  onLeaveDaily,
 }: {
   s: GameState;
   onStart: (classId: ClassId, timelineId: TimelineId, seed?: string) => void;
   onCancel?: () => void;
+  onDaily: (code: string) => boolean;
+  getDailyCode: () => string | undefined;
+  onLeaveDaily: () => void;
 }) {
   const [cls, setCls] = useState<ClassId>(s.classId);
   const [tl, setTl] = useState<TimelineId>(s.timelineId);
   const [seed, setSeed] = useState(s.seed);
+  const [dailyOpen, setDailyOpen] = useState(Boolean(s.daily));
+  const [dailyCode] = useState(getDailyCode);
+  const terms = s.ending ? INHERITANCE_TERMS[s.ending] : null;
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Choose founder and timeline" className="fixed inset-0 bg-[#008080]/95 z-[2500] flex items-center justify-center p-2 sm:p-4">
@@ -37,6 +48,14 @@ export function ClassPickModal({
             </div>
           </div>
 
+          {dailyOpen ? <>
+            <DailyDesk saveCode={dailyCode} onPlay={onDaily} onBack={s.daily ? onCancel ?? onLeaveDaily : ()=>setDailyOpen(false)} />
+            {s.daily && <button className="win-btn min-h-[44px]" onClick={onLeaveDaily}>Save &amp; return to career</button>}
+          </> : <>
+          <button className="win-btn min-h-[44px] font-bold" onClick={()=>setDailyOpen(true)}>
+            Cursed Shift of the Day <span className="font-normal">· separate from your career</span>
+          </button>
+          {terms && <div className="win-inset bg-[#eef5e3] p-2 text-[11px]"><b>Next-run consequence · {terms.title}</b><p>{terms.benefit} {terms.cost}</p></div>}
           {/* Founder Classes */}
           <div>
             <div className="text-[10px] font-black uppercase text-[#111] mb-1">1. Founder Class</div>
@@ -122,6 +141,7 @@ export function ClassPickModal({
               BOOT SLOP OS 98 ▶
             </button>
           </div>
+          </>}
         </div>
       </div>
     </div>

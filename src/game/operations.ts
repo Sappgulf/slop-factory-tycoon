@@ -115,7 +115,7 @@ export type OpCommand =
 export function issueOperations(s: GameState, cmd: OpCommand): boolean {
   const x = s.strategy.operations;
   const now = s.playTimeSec;
-  if (s.ending || s.needsClassPick || s.activeModal || s.miniGame.type !== 'none' || s.relicDraftQueue.length) return false;
+  if (s.ending || s.daily?.result || s.needsClassPick || s.activeModal || s.miniGame.type !== 'none' || s.relicDraftQueue.length) return false;
   if (cmd.kind === 'accept' || cmd.kind === 'pass') {
     const offer = currentOrder(s);
     if (!offer) return false;
@@ -129,7 +129,7 @@ export function issueOperations(s: GameState, cmd: OpCommand): boolean {
   } else if (cmd.kind === 'install') {
     if (!projectIds.includes(cmd.id)) return false;
     const p = PROJECTS[cmd.id];
-    if (s.era < p.era || s.mrr < p.price || x.projects[cmd.id]) return false;
+    if (s.era < p.era || s.mrr < p.price || x.projects[cmd.id] || (cmd.id === 'press' && s.daily && s.computeUsed + 8 > s.computeCap)) return false;
     x.projects[cmd.id] = true;
     s.mrr -= p.price;
     x.report = p.name + ' installed. Check the new station rates.';

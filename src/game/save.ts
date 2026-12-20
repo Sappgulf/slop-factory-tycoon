@@ -1,8 +1,18 @@
+import { readDaily } from './challenges';
 import { CLASSES, RELICS, TIMELINES } from './data/classes';
 import { GameState } from './types';
 
 const SAVE_KEY = 'slop_factory_tycoon_v1';
-const BACKUP_KEY = SAVE_KEY + '_previous';
+const DAILY_SAVE_KEY = SAVE_KEY + '_daily';
+const ACTIVE_SLOT_KEY = SAVE_KEY + '_active_slot';
+export type SaveSlot = 'career' | 'daily';
+export function activeSaveSlot(): SaveSlot {
+  try { return localStorage.getItem(ACTIVE_SLOT_KEY) === 'daily' ? 'daily' : 'career'; }
+  catch { return 'career'; }
+}
+export function selectSaveSlot(slot: SaveSlot) {
+  try { localStorage.setItem(ACTIVE_SLOT_KEY, slot); } catch { /* Storage unavailable. */ }
+}
 export const RECOVERED_SAVE_MESSAGE = 'The latest save couldn’t be read. Your previous working checkpoint was restored.';
 
 function record(v: unknown): v is Record<string, unknown> {
@@ -14,6 +24,7 @@ function parseSave(raw: string | null): Partial<GameState> | null {
   try {
     const s: unknown = JSON.parse(raw);
     if (!record(s) || s.version !== 1 || typeof s.seed !== 'string' || typeof s.needsClassPick !== 'boolean') return null;
+    if (s.daily != null && !readDaily(s.daily as GameState['daily'])) return null;
     if (s.classId !== undefined && !CLASSES.some((c) => c.id === s.classId)) return null;
     if (s.timelineId !== undefined && !TIMELINES.some((t) => t.id === s.timelineId)) return null;
     if (s.ending != null && !['unplug', 'vc_exit', 'become_bot'].some((e) => e === s.ending)) return null;
@@ -48,29 +59,33 @@ function parseSave(raw: string | null): Partial<GameState> | null {
 }
 
 export function saveGame(state: GameState) {
+  const key = state.daily ? DAILY_SAVE_KEY : SAVE_KEY;
+  const backup = key + '_previous';
   try {
     const savedAt = Date.now();
     const next = JSON.stringify({
       ...state, lastSavedAt: savedAt, toast: null, startMenuOpen: false, activeModal: null,
     });
     if (!parseSave(next)) return;
-    const previous = localStorage.getItem(SAVE_KEY);
+    const previous = localStorage.getItem(key);
     if (previous && parseSave(previous)) {
-      try { localStorage.setItem(BACKUP_KEY, previous); } catch { /* Prefer a current save if storage is full. */ }
+      try { localStorage.setItem(backup, previous); } catch { /* Prefer a current save if storage is full. */ }
     }
-    localStorage.setItem(SAVE_KEY, next);
+    localStorage.setItem(key, next);
     state.lastSavedAt = savedAt;
   } catch {
     // Keep playing when storage is unavailable.
   }
 }
 
-export function loadGame(): Partial<GameState> | null {
+export function loadGame(slot: SaveSlot = 'career'): Partial<GameState> | null {
+  const key = slot === 'daily' ? DAILY_SAVE_KEY : SAVE_KEY;
   try {
-    const current = parseSave(localStorage.getItem(SAVE_KEY));
-    if (current) return current;
-    const previous = parseSave(localStorage.getItem(BACKUP_KEY));
-    return previous ? { ...previous, awayMessage: RECOVERED_SAVE_MESSAGE } : null;
+    const current = parseSave(localStorage.getItem(key));
+    if (current && !!current.daily === (slot === 'daily')) return current;
+    const previous = parseSave(localStorage.getItem(key + '_previous'));
+    return previous && !!previous.daily === (slot === 'daily')
+      ? { ...previous, awayMessage: RECOVERED_SAVE_MESSAGE } : null;
   } catch {
     return null;
   }
@@ -97,7 +112,10 @@ export function importSaveString(str: string): Partial<GameState> | null {
 export function clearSave() {
   try {
     localStorage.removeItem(SAVE_KEY);
-    localStorage.removeItem(BACKUP_KEY);
+    localStorage.removeItem(SAVE_KEY + '_previous');
+    localStorage.removeItem(DAILY_SAVE_KEY);
+    localStorage.removeItem(DAILY_SAVE_KEY + '_previous');
+    localStorage.removeItem(ACTIVE_SLOT_KEY);
   } catch {
     // ignore
   }

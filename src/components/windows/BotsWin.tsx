@@ -70,6 +70,7 @@ export function BotsWin({
             s.buyMode === 'max' ? Math.max(1, getMaxAffordable(g, owned, s.slop, costMult)) : s.buyMode;
           const cost = count === 1 ? getGenCost(g, owned, costMult) : getBulkCost(g, owned, count, costMult);
           const canAfford = s.slop >= cost;
+          const lockedSocket = !!s.daily && !!g.isComputeInfra;
 
           return (
             <div
@@ -98,10 +99,10 @@ export function BotsWin({
               </div>
               <button
                 onClick={() => onBuy(g.id)}
-                disabled={!canAfford}
+                disabled={!canAfford || lockedSocket}
                 className="win-btn px-2 py-1 text-[9px] shrink-0 flex flex-col items-center leading-tight min-w-[66px]"
               >
-                <span>BUY {count > 1 ? `${count}x` : '+1'}</span>
+                <span>{lockedSocket ? 'ONE SOCKET' : `BUY ${count > 1 ? `${count}x` : '+1'}`}</span>
                 <span className="win-mono">{fmt(cost)}</span>
               </button>
             </div>

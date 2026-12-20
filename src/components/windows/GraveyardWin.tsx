@@ -10,6 +10,7 @@ export function GraveyardWin({
   s: GameState;
   onAcquire: (id: string, mode: 'gutted' | 'enshittified') => void;
 }) {
+  if (s.daily) return <p className="p-3 text-[12px]">Acquisitions are closed during cursed shifts.</p>;
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-1.5 p-1.5 bg-[#f8fafc] win-scroll">
       <div className="bg-[#1e3a8a] text-white px-2 py-1 text-[10px] font-bold flex justify-between">

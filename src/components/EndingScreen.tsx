@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { INHERITANCE_TERMS } from '../game/challenges';
 import { calcExitEquity, getSlopWrappedText } from '../game/engine';
 import { fmt } from '../game/format';
 import { GameState } from '../game/types';
@@ -11,14 +13,20 @@ export function EndingScreen({
   onNewRun: () => void;
   onCopyWrapped: () => void;
 }) {
+  const [copyError,setCopyError] = useState(false);
   if (!s.ending) return null;
 
   const wrapped = getSlopWrappedText(s);
 
-  const copy = () => {
-    navigator.clipboard?.writeText(wrapped).catch(() => {});
-    onCopyWrapped();
+  const terms = INHERITANCE_TERMS[s.ending];
+  const inheritance = <p className="text-[11px] max-w-md bg-[#fff3bc] text-[#231a09] border border-[#785c28] p-2">
+    <b>Next run · {terms.title}</b><br />{terms.benefit} {terms.cost}
+  </p>;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(wrapped); onCopyWrapped(); setCopyError(false); }
+    catch { setCopyError(true); }
   };
+  const copyNotice = copyError && <p role="status" className="text-[11px]">Clipboard unavailable. Select and copy the receipt above.</p>;
 
   // True Ending: Classic Windows "It is now safe to turn off your computer"
   if (s.ending === 'unplug') {
@@ -36,6 +44,8 @@ export function EndingScreen({
         <pre className="text-[10px] text-[#cbd5e1] bg-black/70 border border-[#334155] p-3 text-left max-w-md w-full overflow-x-auto">
           {wrapped}
         </pre>
+        {inheritance}
+        {copyNotice}
         <div className="flex gap-2">
           <button onClick={copy} className="win-btn px-4 py-2 text-[12px]">
             {s.wrappedCopied ? 'COPIED!' : 'COPY SLOP WRAPPED'}
@@ -65,6 +75,8 @@ export function EndingScreen({
         <pre className="text-[10px] text-[#e2e8f0] bg-black/70 border border-[#ec4899] p-3 text-left max-w-md w-full overflow-x-auto">
           {wrapped}
         </pre>
+        {inheritance}
+        {copyNotice}
         <div className="flex gap-2">
           <button onClick={copy} className="win-btn px-4 py-2 text-[12px]">
             {s.wrappedCopied ? 'COPIED!' : 'COPY SLOP WRAPPED'}
@@ -98,6 +110,8 @@ export function EndingScreen({
           <div className="text-[10px] text-[#475569] text-center">
             New Founder Classes & Alternate Timelines unlocked on the next boot!
           </div>
+          {inheritance}
+          {copyNotice}
           <div className="grid grid-cols-2 gap-2">
             <button onClick={copy} className="win-btn py-2 text-[11px]">
               {s.wrappedCopied ? 'COPIED!' : 'COPY SLOP WRAPPED'}

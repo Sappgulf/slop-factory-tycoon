@@ -1,4 +1,5 @@
 import './operationsSuite';
+import './dailySuite';
 import './strategySuite';
 import assert from 'node:assert/strict';
 import {

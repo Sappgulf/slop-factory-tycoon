@@ -1,3 +1,4 @@
+import type { DailyState, Inheritance } from './challenges';
 import type { Strategy } from './strategy';
 export type FactionId = 'grindset' | 'doomer' | 'replyguy' | 'grifter' | 'pedant';
 
@@ -281,6 +282,8 @@ export type GameState = {
   classId: ClassId;
   timelineId: TimelineId;
   needsClassPick: boolean;
+  daily: DailyState | null;
+  inheritance: Inheritance | null;
 
   // Core Economy
   slop: number;

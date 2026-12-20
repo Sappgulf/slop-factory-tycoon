@@ -1,4 +1,5 @@
 import { operationsFactor } from './operations';
+import { BOARD_REVIEW, DAILY_COMPUTE, DAILY_SECONDS, dailyPlan, readDaily, readInheritance, settleDaily } from './challenges';
 import { addBatch, freshStrategy, readStrategy, stepFloor, procurement, routeProgress, strategyFactors } from './strategy';
 import { sfxBuy, sfxClick, sfxCrit, sfxEraUp, sfxError, sfxFlatline, sfxNotify, sfxShutdown, sfxSiren, sfxStartup, setMuted } from './audio';
 import { CAP_PERKS } from './data/capTable';
@@ -89,6 +90,8 @@ export function createInitialState(
     classId,
     timelineId,
     needsClassPick: !opts?.skipClassPick,
+    daily: null,
+    inheritance: null,
 
     slop: 0,
     totalSlop: 0,
@@ -214,6 +217,8 @@ export function hydrateState(saved: Partial<GameState>): GameState {
     meta: { ...defaultMeta(), ...(saved.meta || {}) },
     windows: { ...createInitialWindows(), ...(saved.windows || {}) },
     strategy: readStrategy(saved.strategy),
+    daily: readDaily(saved.daily),
+    inheritance: saved.daily ? null : readInheritance(saved.inheritance),
     mix: { ...base.mix, ...(saved.mix || {}) },
     amps: { ...base.amps, ...(saved.amps || {}) },
     generators: { ...(saved.generators || {}) },
@@ -232,7 +237,7 @@ export function hydrateState(saved: Partial<GameState>): GameState {
     activeModal: saved.needsClassPick ? 'class_pick' : null,
     startMenuOpen: false,
     miniGame: { type: 'none' },
-    vcBingoPending: Boolean(saved.vcBingoPending || saved.miniGame?.type === 'vc_bingo'),
+    vcBingoPending: !saved.daily && Boolean(saved.vcBingoPending || saved.miniGame?.type === 'vc_bingo'),
     adPopups: [],
     overclock: Boolean(saved.overclock),
     retentionBuffTimer: Math.max(0, saved.retentionBuffTimer || 0),
@@ -242,12 +247,13 @@ export function hydrateState(saved: Partial<GameState>): GameState {
     if (choices.length === draft.length) return choices;
     return [...choices, ...RELICS.filter((r) => !choices.includes(r.id) && !merged.relics.includes(r.id)).map((r) => r.id)].slice(0, 3);
   }).filter((offer) => offer.length > 0);
+  if (merged.daily) settleDaily(merged);
   setMuted(merged.meta.muted);
   recomputeDerived(merged);
 
   // Offline catch-up (capped at 4h)
   const awaySec = Math.min(4 * 3600, Math.max(0, (Date.now() - (saved.lastSavedAt || Date.now())) / 1000));
-  if (awaySec > 20 && merged.slopPerSec > 0 && !merged.ending && !merged.needsClassPick) {
+  if (awaySec > 20 && merged.slopPerSec > 0 && !merged.daily && !merged.ending && !merged.needsClassPick) {
     const earnedSlop = merged.slopPerSec * awaySec * 0.5;
     const earnedMrr = merged.mrrPerSec * awaySec * 0.5;
     merged.slop += earnedSlop;
@@ -380,6 +386,7 @@ export function recomputeDerived(state: GameState, projection = false) {
     computeUsed = Math.round(computeUsed * 0.75);
   }
   computeCap += policy.cap;
+  if (state.daily) computeCap = DAILY_COMPUTE;
   state.computeCap = computeCap;
   computeUsed += floor.draw;
   state.computeUsed = computeUsed;
@@ -553,6 +560,9 @@ export function recomputeDerived(state: GameState, projection = false) {
 
   slopMult *= policy.output;
   mrrMult *= policy.revenue * floor.revenue;
+  if (state.inheritance?.kind === 'vc_exit' && state.inheritance.board === 'withholding') mrrMult *= BOARD_REVIEW.cut;
+  if (state.inheritance?.kind === 'unplug') mrrMult *= .82;
+  if (state.inheritance?.kind === 'become_bot') heatPerSec += .08;
   heatPerSec += policy.heat + floor.heat;
   state.slopPerSec = Math.max(0, rawSlop * slopMult * brainrotMult);
   state.mrrPerSec = Math.max(0, (rawMrr + mrrBonus) * mrrMult * (state.outlet === 'adsense' ? brainrotMult : Math.max(1, brainrotMult * 0.6)));
@@ -571,7 +581,7 @@ export function recomputeDerived(state: GameState, projection = false) {
   if (state.upgrades.reality_distort) clickBase *= 3;
   if (state.panicTimer > 0) clickBase *= 2;
   if (state.contentMode === 'rage' && hasRelic(state, 'tearjerker')) clickBase *= 0.85;
-  state.slopPerClick = Math.max(1, clickBase * policy.click * state.combo * equityMult * (brainrotMult > 1 ? Math.min(4, brainrotMult) : 1));
+  state.slopPerClick = Math.max(1, clickBase * policy.click * (state.inheritance?.kind === 'become_bot' ? .8 : 1) * state.combo * equityMult * (brainrotMult > 1 ? Math.min(4, brainrotMult) : 1));
 
   if (projection) return;
   if (state.totalSlop >= 1000000) unlockAchievement(state, 'slop_1m');
@@ -611,7 +621,7 @@ function onEraAdvance(state: GameState, era: number) {
     state.windows.task_mgr.z = ++state.zCounter;
     state.dms.unshift(spawnDM(state));
     queueRelicDraft(state);
-    state.vcBingoPending = true;
+    state.vcBingoPending = !state.daily;
   } else if (era === 4) {
     state.windows.nothing.open = true;
     state.windows.graveyard.open = true;
@@ -686,8 +696,9 @@ export function pickRelic(state: GameState, relicId: string) {
 }
 
 export function stepSimulation(state: GameState, rawDt: number) {
-  if (state.ending || state.needsClassPick || state.activeModal === 'class_pick' || !Number.isFinite(rawDt)) return;
-  const dt = Math.min(0.25, Math.max(0, rawDt));
+  if (state.ending || state.daily?.result || state.needsClassPick || state.activeModal === 'class_pick' || !Number.isFinite(rawDt)) return;
+  const dt = Math.min(0.25, Math.max(0, rawDt), state.daily ? DAILY_SECONDS - state.playTimeSec : Infinity);
+  if (state.daily && dt <= 0) settleDaily(state);
   if (dt <= 0) return;
   if (state.miniGame.type === 'none' && !state.activeModal && !state.relicDraftQueue.length) {
     if (state.vcBingoPending) {
@@ -704,6 +715,7 @@ export function stepSimulation(state: GameState, rawDt: number) {
     }
   }
   state.playTimeSec += dt;
+  if (state.daily && DAILY_SECONDS - state.playTimeSec < 1e-9) state.playTimeSec = DAILY_SECONDS;
 
   // Combo decay
   if (state.comboTimer > 0) {
@@ -778,6 +790,20 @@ export function stepSimulation(state: GameState, rawDt: number) {
     state.heat = Math.max(0, Math.min(100, state.heat + state.heatPerSec * dt));
     if (state.heat >= 100 && state.shadowbanTimer <= 0) {
       triggerShadowban(state);
+    }
+  }
+
+  if (state.daily && state.playTimeSec >= DAILY_SECONDS) {
+    settleDaily(state);
+    return;
+  }
+  if (state.inheritance?.kind === 'vc_exit' && state.inheritance.board !== 'passed') {
+    if (state.strategy.receipts >= BOARD_REVIEW.receipts) {
+      state.inheritance.board = 'passed';
+      pushToast(state, 'BOARD TARGET MET', 'All passive revenue is yours again.', 'unlock');
+    } else if (state.playTimeSec >= BOARD_REVIEW.seconds && state.inheritance.board === 'pending') {
+      state.inheritance.board = 'withholding';
+      pushToast(state, 'BOARD WITHHOLDING PAY', '25% of passive revenue until your booked revenue reaches $5,000.', 'warn');
     }
   }
 
@@ -890,7 +916,7 @@ export function stepSimulation(state: GameState, rawDt: number) {
 }
 
 export function clickGenerate(state: GameState): { gained: number; isCrit: boolean; emDashes: number } {
-  if (state.ending || state.needsClassPick || state.activeModal) return { gained: 0, isCrit: false, emDashes: 0 };
+  if (state.ending || state.daily?.result || state.needsClassPick || state.activeModal) return { gained: 0, isCrit: false, emDashes: 0 };
   state.clicks++;
 
   const maxCombo = hasRelic(state, 'algo_bless') ? 14 : 8;
@@ -953,7 +979,7 @@ export function clickGenerate(state: GameState): { gained: number; isCrit: boole
 
 export function buyGenerator(state: GameState, genId: string): boolean {
   const def = GENERATORS.find((g) => g.id === genId);
-  if (!def) return false;
+  if (!def || state.daily?.result || (state.daily && def.isComputeInfra)) return false;
   const owned = state.generators[genId] || 0;
   const costMult = getGenCostMult(state, def.isComputeInfra);
   const count =
@@ -1013,6 +1039,7 @@ export function piratePro(state: GameState) {
 }
 
 export function acquirePlatform(state: GameState, platformId: string, mode: 'gutted' | 'enshittified') {
+  if (state.daily) return;
   const p = PLATFORMS.find((x) => x.id === platformId);
   if (!p || state.platforms[platformId] || state.mrr < p.costMrr) {
     sfxError();
@@ -1355,7 +1382,7 @@ export function calcExitEquity(state: GameState): number {
 }
 
 export function triggerEnding(state: GameState, kind: EndingType) {
-  if (state.ending || state.needsClassPick || !routeProgress(state, kind).ready) return;
+  if (state.ending || state.daily || state.needsClassPick || !routeProgress(state, kind).ready) return;
   state.ending = kind;
   if (!state.meta.endingsSeen.includes(kind)) {
     state.meta.endingsSeen.push(kind);
@@ -1383,6 +1410,7 @@ export function triggerEnding(state: GameState, kind: EndingType) {
 }
 
 export function buyCapPerk(state: GameState, perkId: string): boolean {
+  if (state.daily) return false;
   const perk = CAP_PERKS.find((p) => p.id === perkId);
   if (!perk) return false;
   if (state.meta.unlockedPerks.includes(perkId)) return false;
@@ -1400,7 +1428,29 @@ export function buyCapPerk(state: GameState, perkId: string): boolean {
 
 export function startNewRun(state: GameState, classId: ClassId, timelineId: TimelineId, seed?: string): GameState {
   sfxStartup();
-  return createInitialState(state.meta, { classId, timelineId, seed, skipClassPick: true });
+  const next = createInitialState(state.meta, { classId, timelineId, seed, skipClassPick: true });
+  if (state.ending && !state.daily) {
+    next.inheritance = { kind: state.ending, board: state.ending === 'vc_exit' ? 'pending' : 'passed' };
+    if (state.ending === 'vc_exit') next.mrr += 1500;
+    else if (state.ending === 'unplug') {
+      next.strategy.readers += 20;
+      next.cred += 25;
+    } else next.generators.wrapper = (next.generators.wrapper || 0) + 1;
+    recomputeDerived(next);
+  }
+  return next;
+}
+
+export function createDailyRun(code: string, prefs?: Partial<PersistentMeta>): GameState | null {
+  const plan = dailyPlan(code);
+  if (!plan) return null;
+  const next = createInitialState({ muted: !!prefs?.muted, reducedMotion: !!prefs?.reducedMotion }, {
+    classId: 'prophet', timelineId: 'prime', seed: plan.code, skipClassPick: true,
+  });
+  next.daily = { code: plan.code, result: null };
+  next.sloppyLine = 'The union clocks in at 3:00. Ship your target before then.';
+  recomputeDerived(next);
+  return next;
 }
 
 let adSeq = 1;

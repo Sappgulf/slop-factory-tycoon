@@ -94,7 +94,8 @@ export function who(id:FactionId){return FACTIONS.find(f=>f.id===id)!.name}
 export function canPlay(s:GameState){return !s.ending&&!s.needsClassPick}
 export type Directive = {kind:'focus'; station:Station|null}|{kind:'memo';era:number;id:string}|{kind:'deal';sector:Sector;owner:FactionId};
 export function issueDirective(s:GameState,cmd:Directive):boolean {
-  if(!canPlay(s)) return false;
+  if(!canPlay(s)||s.daily?.result) return false;
+  if(s.daily && cmd.kind==='deal' && cmd.sector==='Sponsors') return false;
   if(cmd.kind==='focus') {
     if(cmd.station!==null&&![0,1,2,3].includes(cmd.station))return false;
     s.strategy.focus=cmd.station;return true;
@@ -179,5 +180,5 @@ export function routeProgress(s:GameState,id:EndingType){
   const count=id==='vc_exit'?s.strategy.receipts:id==='unplug'?s.strategy.readers:s.strategy.machineLots;
   const legacy=s.strategy.legacy&&(id==='vc_exit'?(s.era>=4||s.dir>=45):id==='unplug'?s.era>=7:s.era>=7&&s.coherence<=10&&(s.somethingWon||s.nothingWins>=12));
   const backed=id!=='vc_exit'||s.strategy.sponsored||Object.values(s.platforms).includes('enshittified');
-  return {count,ready:(s.era>=r.era&&count>=r.goal&&backed)||legacy,legacy,backed};
+  return {count,ready:!s.daily&&((s.era>=r.era&&count>=r.goal&&backed)||legacy),legacy:legacy&&!s.daily,backed};
 }

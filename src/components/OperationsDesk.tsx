@@ -42,9 +42,10 @@ export function OperationsDesk({s}:{s:GameState}) {
       <header><small>WORK ORDER / BOLT TO FLOOR</small><strong>Floor projects</strong></header>
       {(Object.keys(PROJECTS) as ProjectId[]).map(id=>{
         const p=PROJECTS[id], built=x.projects[id];
+        const socketBlocked=id==='press' && Boolean(s.daily && s.computeUsed + 8 > s.computeCap);
         return <div className="shift-slip" key={id}><b>{p.name}</b><p>{p.note}</p>
-          <button className="win-btn" disabled={!!built || s.era<p.era || s.mrr<p.price} onClick={()=>act({kind:'install',id})}>
-            {built?'Installed':s.era<p.era?`Era ${p.era} required`:`Install ${p.name} · ${fmtMoney(p.price)}`}
+          <button className="win-btn" disabled={!!built || s.era<p.era || s.mrr<p.price || socketBlocked} onClick={()=>act({kind:'install',id})}>
+            {built?'Installed':s.era<p.era?`Era ${p.era} required`:socketBlocked?'Needs room on the sole socket':`Install ${p.name} · ${fmtMoney(p.price)}`}
           </button>
         </div>;
       })}

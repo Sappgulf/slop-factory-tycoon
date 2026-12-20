@@ -105,7 +105,7 @@ export function SettingsModal({
             {msg && <div className="text-[10px] text-[#15803d] font-bold">{msg}</div>}
           </div>
 
-          <button
+          {!s.daily && <button
             onClick={() => {
               if (window.confirm('Wipe ALL progress including Exit Equity & Endings?')) {
                 onReset();
@@ -115,7 +115,7 @@ export function SettingsModal({
             className="win-btn win-btn-danger py-1.5 text-[10px]"
           >
             HARD RESET (PIVOT TO WEB3)
-          </button>
+          </button>}
         </div>
       </div>
     </div>

@@ -29,14 +29,14 @@ export function MarketDesk({s}:{s:GameState}){
     <p>One lease at a time. Bot ownership swings the sector vote and lowers your signing fee. Next vote in {45-Math.floor(s.playTimeSec)%45}s.</p>
     {SECTORS.map(sector=>{const owner=sectorOwner(s,sector), cost=dealCost(s,sector), held=active?.sector===sector;
     return <div className="shift-slip" key={sector}><small>{sector.toUpperCase()} / {held?'LEASED':'ON THE BLOCK'}</small><b>{who(owner)}</b><p>{DEAL_COPY[sector]} <i>{RIDER_COPY[owner]}</i></p>
-      <button type="button" className="win-btn" disabled={!!active||cost>s.cred} onClick={()=>direct({kind:'deal',sector,owner})}>{held?'Signed · '+Math.ceil(active!.expires-s.playTimeSec)+'s left':active?'Another lease is active':`Sign ${sector} lease · ${cost} Cred`}</button></div>})}
+      <button type="button" className="win-btn" disabled={!!active||cost>s.cred||!!s.daily&&sector==='Sponsors'} onClick={()=>direct({kind:'deal',sector,owner})}>{s.daily&&sector==='Sponsors'?'Closed on cursed shifts':held?'Signed · '+Math.ceil(active!.expires-s.playTimeSec)+'s left':active?'Another lease is active':`Sign ${sector} lease · ${cost} Cred`}</button></div>})}
   </section>
 }
 
 export function RouteLedger({s,onEnd}:{s:GameState;onEnd?:(id:EndingType)=>void}){
   const [confirm,setConfirm]=useState<EndingType|null>(null);
   return <section className="shift-paper"><header><small>LONG DISTANCE / THREE EXITS</small><strong>Pick a future. Start now.</strong></header>
-    <p>All three are open plans. Choose how to finish only once you qualify.</p>
+    <p>{s.daily ? 'Career endings are closed. Finish your timed shift instead.' : 'All three are open plans. Choose how to finish only once you qualify.'}</p>
     {ROUTES.map(r=>{const p=routeProgress(s,r.id);return <div className="shift-slip" key={r.id}><small>ERA {r.era} / {p.ready?'READY':'BUILD TARGET'}</small><b>{r.title}</b><p>{r.hint}</p>
       <progress aria-label={r.title} value={Math.min(r.goal,p.count)} max={r.goal}/><span className="shift-tally">{fmt(Math.floor(p.count))} / {fmt(r.goal)} {r.id==='vc_exit'?'revenue':r.id==='unplug'?'readers':'machine lots'}{r.id==='vc_exit'?(p.backed?' · backer secured':' · backer needed'):''}{p.legacy?' · existing run eligible':''}</span>
       {p.ready&&onEnd&&(confirm===r.id?<div className="shift-confirm"><button className="win-btn" onClick={()=>onEnd(r.id)}>Confirm ending</button><button className="win-btn" onClick={()=>setConfirm(null)}>Stay here</button></div>:<button className="win-btn" onClick={()=>setConfirm(r.id)}>Finish: {r.title}</button>)}
