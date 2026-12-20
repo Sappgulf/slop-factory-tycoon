@@ -977,7 +977,7 @@ export function clickGenerate(state: GameState): { gained: number; isCrit: boole
       breaking: 'doomer',
     };
     const feedPost=spawnFeedPost(state, { forceTone: toneMap[state.contentMode] });
-    if(state.contentMode==='aita'&&!feedPost.isHuman&&!feedPost.isMeta){
+    if(state.contentMode==='aita'&&!feedPost.isHuman&&!feedPost.isMeta&&!feedPost.id.startsWith('egg_tape_')){
       feedPost.isAitaDebate=true;
       if (feedPost.tag!=='THREAD' && feedPost.tag!=='UPDATE' && feedPost.tag!=='LIVE' && feedPost.tag!=='LEAK') feedPost.tag='DEBATE · +4 CRED';
     }

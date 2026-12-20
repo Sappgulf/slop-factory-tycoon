@@ -31,7 +31,7 @@ const fresh=()=>createInitialState(undefined,{seed:'IN-PLACE',skipClassPick:true
 }
 {
  const s=fresh();s.contentMode='aita';
- for(let i=0;i<4;i++)clickGenerate(s);
+ for(let i=0;i<12&&!s.feed.some(p=>p.isAitaDebate);i++)clickGenerate(s);
  const debate=s.feed.find(p=>p.isAitaDebate);assert(debate);
  const cred=s.cred;
  postInteraction(s,debate.id,'amplify');
