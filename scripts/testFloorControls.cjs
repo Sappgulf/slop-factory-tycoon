@@ -8,13 +8,13 @@ if(out)mkdirSync(out,{recursive:true});
 const state=async p=>JSON.parse(await p.evaluate(k=>localStorage.getItem(k),scope));
 const btn=(p,x)=>p.getByRole('button',{name:x,exact:typeof x==='string'});
 const commands={press:'Press batch',pack:'Pack batch',dispatch:'Ship batch'};
-const pattern={press:/Meme press$/i,pack:/Pack & quality$/i,dispatch:/Dispatch dock$/i};
+const pattern={press:/Meme press/i,pack:/Pack & quality/i,dispatch:/Dispatch dock/i};
 const escaped=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 async function ensurePower(p,id){
  const s=await state(p);
  if(s.stations.find(x=>x.id===id).powered)return;
  const up=s.stations.find(x=>x.powered&&x.id!==id);
- if(s.power.allocated>=s.power.capacity)await btn(p,new RegExp('^Turn off '+escaped(up.label),'i')).click();
+ if(s.power.allocated>=s.power.capacity)await btn(p,new RegExp('^(?:Power off|Turn off) '+escaped(up.label),'i')).click();
  await btn(p,new RegExp('^Power on '+pattern[id].source,'i')).click();
 }
 (async()=>{
@@ -28,7 +28,7 @@ async function ensurePower(p,id){
    await p.getByTestId('floor-run').waitFor();
    await p.waitForFunction(k=>localStorage.getItem(k)!==null,scope);
    if(engine===webkit){
-    for(const name of [/Turn off Meme press/i,/Power on Dispatch dock/i,/^Press batch:/]){
+    for(const name of [/(?:Power off|Turn off) Meme press/i,/Power on Dispatch dock/i,/^Press batch:/]){
      const rect=await btn(p,name).boundingBox();
      assert(rect&&rect.y>=0&&rect.y+rect.height<=h+1&&rect.height>=44,'phone power and batch controls fit without scrolling: '+name+' '+JSON.stringify(rect));
     }
