@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480">
+  <rect width="720" height="480" fill="#e7ddbd"/>
+  <path d="M0 352c120-20 229 13 354 3s254-22 366 7v118H0Z" fill="#d3c99e"/>
+  <path d="M47 80h201v100H47Z" fill="#f5ecd4" stroke="#18353b" stroke-width="6" transform="rotate(-5 47 80)"/>
+  <path d="M73 111h91m-93 16h126m-129 16h74" stroke="#648176" stroke-width="5" stroke-linecap="round" transform="rotate(-5 47 80)"/>
+  <path d="M45 233h213v93H45Z" fill="#c4d7c3" stroke="#18353b" stroke-width="6" transform="rotate(4 45 233)"/>
+  <path d="M68 264h88m-84 16h125m-122 16h61" stroke="#648176" stroke-width="5" stroke-linecap="round" transform="rotate(4 45 233)"/>
+  <path d="M247 132h110m-100 132h91m-59-132v64m28 68v45" fill="none" stroke="#18353b" stroke-width="6" stroke-linecap="round"/>
+  <path d="m340 185 17 11-17 11m-30 88 17 11-17 11" fill="none" stroke="#a44839" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M371 156h220v171H371Z" fill="#c99f64" stroke="#18353b" stroke-width="7" transform="rotate(-2 371 156)"/>
+  <path d="M391 176h180v130H391Z" fill="#efe0a4" stroke="#18353b" stroke-width="5" transform="rotate(-2 391 176)"/>
+  <path d="M413 204c31-20 79-22 111-4l26 19-23 53c-33 14-79 16-114 2l-13-33Z" fill="#e6b74d" stroke="#18353b" stroke-width="5"/>
+  <path d="M436 217c14-11 27-10 40 2m25-4c13-10 25-8 36 4" fill="none" stroke="#18353b" stroke-width="6" stroke-linecap="round"/>
+  <path d="M460 246c12 10 26 10 40-1" fill="none" stroke="#a44839" stroke-width="5" stroke-linecap="round"/>
+  <text x="430" y="291" fill="#18353b" font-family="monospace" font-size="19" font-weight="900" transform="rotate(-2 430 291)">ASK LINDA</text>
+  <path d="M557 333c19 0 28 10 28 26v19h-59v-18c0-17 10-27 31-27Z" fill="#7e9084" stroke="#18353b" stroke-width="5"/>
+  <path d="M530 377h50l8 18h-66Z" fill="#a44839" stroke="#18353b" stroke-width="5"/>
+  <path d="M614 135h71v59h-71Z" fill="#f4e8cc" stroke="#18353b" stroke-width="5"/>
+  <path d="M614 135h71v17h-71Z" fill="#a44839"/>
+  <text x="624" y="179" fill="#18353b" font-family="monospace" font-size="19" font-weight="900">PTO</text>
+  <path d="M614 133l71 61" stroke="#a44839" stroke-width="6"/>
+  <path d="M309 386c22-21 45-22 64-3l18 29h-90Z" fill="#527d79" stroke="#18353b" stroke-width="5"/>
+  <path d="M286 398c12-14 25-19 38-14l13 15" fill="none" stroke="#18353b" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="321" cy="361" r="28" fill="#f0bd72" stroke="#18353b" stroke-width="5"/>
+  <path d="M309 359h5m17 0h5m-22 13c6 5 12 5 18 0" stroke="#18353b" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M264 345c15-9 28-9 40 0m22-40 10-12m34 52 12-6" fill="none" stroke="#a44839" stroke-width="5" stroke-linecap="round"/>
+  <path d="M20 390h184m-171 13h137" stroke="#8c9d7d" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="89" cy="214" r="5" fill="#a44839"/><circle cx="194" cy="200" r="4" fill="#a44839"/><circle cx="345" cy="349" r="4" fill="#a44839"/>
+</svg>
