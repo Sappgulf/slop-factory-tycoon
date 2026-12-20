@@ -235,7 +235,7 @@ export const useGameStore = create<Store>((set) => {
         flush();
       },
       setModal: (m) => {
-        liveState.activeModal = m;
+        liveState.activeModal = liveState.needsClassPick ? 'class_pick' : m;
         liveState.startMenuOpen = false;
         flush();
       },
@@ -315,6 +315,7 @@ export const useGameStore = create<Store>((set) => {
         flush();
       },
       importRaw: (saved) => {
+        saveGame(liveState);
         liveState = hydrateState(saved);
         saveGame(liveState);
         flush();

@@ -17,13 +17,13 @@ export function ClassPickModal({
   const [seed, setSeed] = useState(s.seed);
 
   return (
-    <div className="fixed inset-0 bg-[#008080]/95 z-[2500] flex items-center justify-center p-2 sm:p-4">
-      <div className="win-outset max-w-[780px] w-full max-h-[94vh] flex flex-col p-1 shadow-[8px_8px_0_rgba(0,0,0,0.65)]">
+    <div role="dialog" aria-modal="true" aria-label="Choose founder and timeline" className="fixed inset-0 bg-[#008080]/95 z-[2500] flex items-center justify-center p-2 sm:p-4">
+      <div className="win-outset max-w-[780px] w-full max-h-[94dvh] flex flex-col p-1 shadow-[8px_8px_0_rgba(0,0,0,0.65)]">
         <div className="win-titlebar shrink-0">
           <span>SLOP_OS_98_BOOT.EXE — SELECT FOUNDER & TIMELINE</span>
           {onCancel && (
-            <button onClick={onCancel} className="win-btn w-4 h-4 text-[10px] leading-none">
-              ×
+            <button onClick={onCancel} className="win-btn px-2 py-1 text-[10px] leading-none">
+              {s.ending ? 'Back to results' : 'Cancel'}
             </button>
           )}
         </div>

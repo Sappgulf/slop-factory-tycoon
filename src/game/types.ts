@@ -365,6 +365,7 @@ export type GameState = {
   // Events & Mini-Games
   humanAlert: { active: boolean; handle: string; quote: string; progress: number; timeLeft: number } | null;
   miniGame: ActiveMiniGame;
+  vcBingoPending: boolean;
   adPopups: { id: number; title: string; body: string; cta: string; x: number; y: number; rewardMrr: number; kind: 'ram' | 'h100' | 'bot' | 'course' }[];
   overclock: boolean;
   retentionBuffTimer: number;

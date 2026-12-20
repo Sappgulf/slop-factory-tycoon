@@ -34,7 +34,7 @@ import {
 } from '../src/game/engine.ts';
 import { ACHIEVEMENTS } from '../src/game/data/achievements.ts';
 import { RELICS } from '../src/game/data/classes.ts';
-import { exportSaveString, importSaveString } from '../src/game/save.ts';
+import { exportSaveString, importSaveString, saveGame, loadGame, clearSave } from '../src/game/save.ts';
 
 function runTest(name: string, fn: () => void) {
   try {
@@ -219,6 +219,64 @@ runTest('Pipeline, Prestige VC Exit, Cap Table & Save Round-Trip', () => {
   const hydrated = hydrateState(decoded!);
   assert.equal(hydrated.meta.exitEquity, s.meta.exitEquity);
   assert.equal(hydrated.meta.unlockedPerks.includes('infra_boot'), true);
+});
+
+
+
+runTest('Unbooted saves restore the picker; posting cannot advance an unbooted run', () => {
+  const s = createInitialState(undefined, { seed: 'BOOT' });
+  assert.equal(clickGenerate(s).gained, 0);
+  assert.equal(s.clicks, 0);
+  const loaded = hydrateState({ ...s, activeModal: null });
+  assert.equal(loaded.activeModal, 'class_pick');
+  assert.equal(loaded.playTimeSec, 0);
+});
+
+runTest('An ending finalizes once and never farms its closed factory offline', () => {
+  const s = createInitialState(undefined, { seed: 'END', skipClassPick: true });
+  s.generators.intern = 10;
+  triggerEnding(s, 'vc_exit');
+  const result = [s.meta.exitEquity, s.meta.totalExits, s.totalSlop];
+  triggerEnding(s, 'vc_exit');
+  const restored = hydrateState({ ...s, lastSavedAt: Date.now() - 3_600_000 });
+  assert.deepEqual([restored.meta.exitEquity, restored.meta.totalExits, restored.totalSlop], result);
+});
+
+runTest('A single milestone jump visits eras in order and queues each draft', () => {
+  const s = createInitialState(undefined, { seed: 'JUMP', skipClassPick: true });
+  s.totalSlop = 1e24;
+  recomputeDerived(s);
+  assert.equal(s.era, 7);
+  assert.equal(s.maxEraReached, 7);
+  assert.deepEqual(s.meta.achievements.filter(id => /^era_/.test(id)), Array.from({length:7}, (_, i) => `era_${i+1}`));
+  assert.equal(s.relicDraftQueue.length, 5);
+  assert.equal(s.vcBingoPending, true);
+  const first = s.relicDraftQueue[0][0];
+  pickRelic(s, first);
+  assert.ok(s.relicDraftQueue.every((offer) => !offer.includes(first) && new Set(offer).size === 3));
+});
+
+
+runTest('A corrupt save falls back to the previous valid checkpoint; reset clears both copies', () => {
+  const memory = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: (key: string) => memory.get(key) ?? null,
+    setItem: (key: string, value: string) => memory.set(key, value),
+    removeItem: (key: string) => memory.delete(key),
+  }});
+  const s = createInitialState(undefined, { seed: 'BACKUP', skipClassPick: true });
+  s.clicks = 23;
+  saveGame(s);
+  s.clicks = 47;
+  saveGame(s);
+  assert.equal(loadGame()?.clicks, 47);
+  memory.set('slop_factory_tycoon_v1', '{broken');
+  assert.equal(loadGame()?.clicks, 23);
+  assert.equal(importSaveString(btoa('[]')), null);
+  assert.equal(importSaveString(btoa(JSON.stringify({ version: 1, seed: 'x', needsClassPick: false, clicks: -5 }))), null);
+  clearSave();
+  assert.equal(loadGame(), null);
+  delete (globalThis as {localStorage?: unknown}).localStorage;
 });
 
 console.log('ALL TESTS PASSED ✓');

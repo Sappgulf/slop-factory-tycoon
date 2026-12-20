@@ -160,6 +160,7 @@ export function createInitialState(
 
     humanAlert: null,
     miniGame: { type: 'none' },
+    vcBingoPending: false,
     adPopups: [],
     overclock: false,
     retentionBuffTimer: 0,
@@ -224,9 +225,10 @@ export function hydrateState(saved: Partial<GameState>): GameState {
     mrrHistory: Array.isArray(saved.mrrHistory) ? saved.mrrHistory.slice(-24) : base.mrrHistory,
     ecgHistory: new Array(48).fill(0),
     toast: null,
-    activeModal: null,
+    activeModal: saved.needsClassPick ? 'class_pick' : null,
     startMenuOpen: false,
     miniGame: { type: 'none' },
+    vcBingoPending: Boolean(saved.vcBingoPending || saved.miniGame?.type === 'vc_bingo'),
     adPopups: [],
     overclock: Boolean(saved.overclock),
     retentionBuffTimer: Math.max(0, saved.retentionBuffTimer || 0),
@@ -236,7 +238,7 @@ export function hydrateState(saved: Partial<GameState>): GameState {
 
   // Offline catch-up (capped at 4h)
   const awaySec = Math.min(4 * 3600, Math.max(0, (Date.now() - (saved.lastSavedAt || Date.now())) / 1000));
-  if (awaySec > 20 && merged.slopPerSec > 0) {
+  if (awaySec > 20 && merged.slopPerSec > 0 && !merged.ending && !merged.needsClassPick) {
     const earnedSlop = merged.slopPerSec * awaySec * 0.5;
     const earnedMrr = merged.mrrPerSec * awaySec * 0.5;
     merged.slop += earnedSlop;
@@ -244,6 +246,7 @@ export function hydrateState(saved: Partial<GameState>): GameState {
     merged.mrr += earnedMrr;
     merged.awayMessage = `You were gone for ${Math.floor(awaySec / 60)}m ${Math.floor(awaySec % 60)}s. Your bots argued about cereal and farmed ${Math.floor(earnedSlop)} Slop.`;
     setSloppy(merged, 'smug', merged.awayMessage);
+    recomputeDerived(merged);
   }
   return merged;
 }
@@ -554,10 +557,12 @@ export function recomputeDerived(state: GameState) {
   const computedDir = Math.max(state.dir, computeDirFromWeight(state));
   state.dir = Math.min(99.99, computedDir);
   const newEra = getEraForDir(state.dir);
-  if (newEra > state.era && (state.clicks > 0 || state.totalSlop > 12)) {
-    state.era = newEra;
-    if (newEra > state.maxEraReached) state.maxEraReached = newEra;
-    onEraAdvance(state, newEra);
+  if (!state.ending && !state.needsClassPick && (state.clicks > 0 || state.totalSlop > 12)) {
+    while (newEra > state.era) {
+      state.era += 1;
+      state.maxEraReached = Math.max(state.maxEraReached, state.era);
+      onEraAdvance(state, state.era);
+    }
   }
 }
 
@@ -583,15 +588,7 @@ function onEraAdvance(state: GameState, era: number) {
     state.windows.task_mgr.z = ++state.zCounter;
     state.dms.unshift(spawnDM(state));
     queueRelicDraft(state);
-    if (state.miniGame.type === 'none') {
-      state.miniGame = {
-        type: 'vc_bingo',
-        buzzwords: ['Agentic AI', 'Deep Moat', 'B2B Synergy', '10x Paradigm'],
-        hit: [],
-        timeLeft: 14,
-        targetEra: 3,
-      };
-    }
+    state.vcBingoPending = true;
   } else if (era === 4) {
     state.windows.nothing.open = true;
     state.windows.graveyard.open = true;
@@ -601,9 +598,6 @@ function onEraAdvance(state: GameState, era: number) {
     const entry = maybeUnlockWikiEntry(state);
     if (entry) state.wiki.unshift(entry);
     queueRelicDraft(state);
-    if (!state.mutinyResolved && state.classId !== 'hoarder') {
-      state.miniGame = { type: 'mutiny', faction: 'grifter' };
-    }
   } else if (era === 6) {
     state.proNagVisible = true;
     state.dms.unshift(spawnDM(state));
@@ -627,15 +621,27 @@ function onEraAdvance(state: GameState, era: number) {
 export function queueRelicDraft(state: GameState) {
   const pool = RELICS.filter((r) => !state.relics.includes(r.id));
   if (pool.length < 3) return;
-  const shuffled = [...pool].sort(() => nextRand(state) - 0.5);
+  const shuffled = [...pool];
+  for (let i = 0; i < 3; i++) {
+    const j = i + Math.floor(nextRand(state) * (shuffled.length - i));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
   state.relicDraftQueue.push(shuffled.slice(0, 3).map((r) => r.id));
 }
 
 export function pickRelic(state: GameState, relicId: string) {
   const draft = state.relicDraftQueue[0];
-  if (!draft || !draft.includes(relicId)) return;
+  if (!draft || !draft.includes(relicId) || state.relics.includes(relicId)) return;
   state.relicDraftQueue.shift();
   state.relics.push(relicId);
+  for (const offer of state.relicDraftQueue) {
+    const index = offer.indexOf(relicId);
+    if (index < 0) continue;
+    const remaining = RELICS.filter((r) => !state.relics.includes(r.id) && !offer.includes(r.id));
+    if (remaining.length) offer[index] = remaining[Math.floor(nextRand(state) * remaining.length)].id;
+    else offer.splice(index, 1);
+  }
+  state.relicDraftQueue = state.relicDraftQueue.filter((offer) => offer.length > 0);
   const def = RELICS.find((r) => r.id === relicId);
   sfxBuy();
   pushToast(state, 'RELIC INSTALLED', def ? `${def.name} — ${def.effect}` : relicId, 'unlock');
@@ -645,8 +651,23 @@ export function pickRelic(state: GameState, relicId: string) {
 }
 
 export function stepSimulation(state: GameState, rawDt: number) {
-  if (state.ending || state.needsClassPick) return;
+  if (state.ending || state.needsClassPick || state.activeModal === 'class_pick' || !Number.isFinite(rawDt)) return;
   const dt = Math.min(0.25, Math.max(0, rawDt));
+  if (dt <= 0) return;
+  if (state.miniGame.type === 'none' && !state.activeModal && !state.relicDraftQueue.length) {
+    if (state.vcBingoPending) {
+      state.vcBingoPending = false;
+      state.miniGame = {
+        type: 'vc_bingo',
+        buzzwords: ['Agentic AI', 'Deep Moat', 'B2B Synergy', '10x Paradigm'],
+        hit: [],
+        timeLeft: 14,
+        targetEra: 3,
+      };
+    } else if (state.era >= 5 && !state.mutinyResolved && state.classId !== 'hoarder') {
+      state.miniGame = { type: 'mutiny', faction: 'grifter' };
+    }
+  }
   state.playTimeSec += dt;
 
   // Combo decay
@@ -796,7 +817,7 @@ export function stepSimulation(state: GameState, rawDt: number) {
   }
 
   // Mini-game countdowns
-  if (state.miniGame.type === 'apology' || state.miniGame.type === 'captcha' || state.miniGame.type === 'ratio' || state.miniGame.type === 'vc_bingo') {
+  if (!state.activeModal && (state.miniGame.type === 'apology' || state.miniGame.type === 'captcha' || state.miniGame.type === 'ratio' || state.miniGame.type === 'vc_bingo')) {
     state.miniGame.timeLeft -= dt;
     if (state.miniGame.type === 'ratio') {
       state.miniGame.rivalProgress += dt * 11;
@@ -812,7 +833,7 @@ export function stepSimulation(state: GameState, rawDt: number) {
   }
 
   state.eventCooldown -= dt;
-  if (state.eventCooldown <= 0 && state.era >= 1 && !state.humanAlert && state.miniGame.type === 'none') {
+  if (state.eventCooldown <= 0 && state.era >= 1 && !state.activeModal && !state.relicDraftQueue.length && !state.humanAlert && state.miniGame.type === 'none') {
     state.eventCooldown = randRange(state, 32, 52);
     const roll = nextRand(state);
     if (roll < 0.42 || hasRelic(state, 'dead_grandma')) {
@@ -832,7 +853,7 @@ export function stepSimulation(state: GameState, rawDt: number) {
 }
 
 export function clickGenerate(state: GameState): { gained: number; isCrit: boolean; emDashes: number } {
-  if (state.ending) return { gained: 0, isCrit: false, emDashes: 0 };
+  if (state.ending || state.needsClassPick || state.activeModal) return { gained: 0, isCrit: false, emDashes: 0 };
   state.clicks++;
 
   const maxCombo = hasRelic(state, 'algo_bless') ? 14 : 8;
@@ -1293,6 +1314,7 @@ export function calcExitEquity(state: GameState): number {
 }
 
 export function triggerEnding(state: GameState, kind: EndingType) {
+  if (state.ending || state.needsClassPick) return;
   state.ending = kind;
   if (!state.meta.endingsSeen.includes(kind)) {
     state.meta.endingsSeen.push(kind);

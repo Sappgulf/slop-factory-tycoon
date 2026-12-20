@@ -24,11 +24,16 @@ export function SettingsModal({
   const [msg, setMsg] = useState('');
   const [ambientOn, setAmbientOn] = useState(() => isAmbient());
 
-  const doExport = () => {
+  const doExport = async () => {
     const str = exportSaveString(s);
     setSaveStr(str);
-    navigator.clipboard?.writeText(str).catch(() => {});
-    setMsg('Exported & copied to clipboard!');
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error();
+      await navigator.clipboard.writeText(str);
+      setMsg('Exported & copied to clipboard!');
+    } catch {
+      setMsg('Export ready. Copy the text from the field.');
+    }
   };
 
   const doImport = () => {
@@ -44,7 +49,7 @@ export function SettingsModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 z-[2400] flex items-center justify-center p-3">
-      <div className="win-outset max-w-md w-full p-1 shadow-[6px_6px_0_#000]">
+      <div className="win-outset max-w-md w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-1 shadow-[6px_6px_0_#000]">
         <div className="win-titlebar">
           <span>CONTROL_PANEL.CPL — SETTINGS & SAVE</span>
           <button onClick={onClose} className="win-btn w-4 h-4 text-[10px] leading-none">

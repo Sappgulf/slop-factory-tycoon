@@ -23,7 +23,7 @@ export function EndingScreen({
   // True Ending: Classic Windows "It is now safe to turn off your computer"
   if (s.ending === 'unplug') {
     return (
-      <div className="fixed inset-0 bg-[#050505] text-[#f59e0b] z-[3000] flex flex-col items-center justify-center p-6 text-center win-mono gap-4">
+      <div className="fixed inset-0 bg-[#050505] text-[#f59e0b] z-[3000] flex flex-col items-center justify-center-safe overflow-y-auto p-4 text-center win-mono gap-4">
         <div className="text-[24px] sm:text-[32px] font-bold tracking-wide">
           It is now safe to turn off your computer.
         </div>
@@ -51,7 +51,7 @@ export function EndingScreen({
   // Secret Ending: Become the Algorithm
   if (s.ending === 'become_bot') {
     return (
-      <div className="fixed inset-0 bg-[#140024] text-[#4ade80] z-[3000] flex flex-col items-center justify-center p-6 text-center win-mono gap-4">
+      <div className="fixed inset-0 bg-[#140024] text-[#4ade80] z-[3000] flex flex-col items-center justify-center-safe overflow-y-auto p-4 text-center win-mono gap-4">
         <div className="text-[22px] sm:text-[28px] font-black text-[#f472b6]">
           BECOME_THE_ALGORITHM.EXE
         </div>
@@ -79,7 +79,7 @@ export function EndingScreen({
 
   // Ending A: VC Exit (Prestige)
   return (
-    <div className="fixed inset-0 bg-[#008080] z-[3000] flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-[#008080] z-[3000] flex items-center-safe justify-center overflow-y-auto p-4">
       <div className="win-outset max-w-lg w-full p-1 shadow-[8px_8px_0_#000]">
         <div className="win-titlebar">
           <span>VC_EXIT_CONFIRMED.EXE — WE ARE SO BACK</span>

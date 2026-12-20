@@ -46,6 +46,7 @@ export function Taskbar({
     { id: 'cap_table', label: 'EXIT', minEra: 0 },
   ];
 
+  const primary = ['notepad', 'forums', 'bots'];
   const visibleWins = winOrder.filter((w) => s.era >= w.minEra || s.windows[w.id].open || w.id === 'cap_table');
 
   return (
@@ -81,64 +82,67 @@ export function Taskbar({
 
       {/* Start Menu */}
       {s.startMenuOpen && (
-        <div className="win-outset fixed bottom-[34px] left-1 z-[1100] w-56 p-1 flex shadow-[4px_4px_0_rgba(0,0,0,0.5)]">
+        <nav id="slop-start-menu" aria-label="Slop OS Start" className="win-outset absolute bottom-full left-1 z-[1100] w-[min(19rem,calc(100vw-0.5rem))] p-1 flex max-h-[calc(100dvh-4rem-env(safe-area-inset-bottom,0px))] shadow-[4px_4px_0_rgba(0,0,0,0.5)]">
           <div className="w-7 bg-gradient-to-t from-[#000080] to-[#1084d0] text-white font-bold flex items-end justify-center pb-2 shrink-0">
             <span className="text-[11px] tracking-widest [writing-mode:vertical-rl] rotate-180">
               SLOP OS 98
             </span>
           </div>
-          <div className="flex-1 flex flex-col gap-0.5 pl-1">
+          <div className="flex-1 min-w-0 overflow-y-auto overscroll-contain win-scroll px-1">
             {visibleWins.map((w) => (
               <button
                 key={w.id}
                 onClick={() => onOpenWin(w.id)}
-                className="flex items-center gap-2 px-2 py-1 text-left text-[11px] hover:bg-[#000080] hover:text-white bg-transparent border-0 cursor-pointer"
+                className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-11 px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
               >
                 <RetroIcon name={w.id} size={14} />
-                <span className="font-bold flex-1">{s.windows[w.id].title}</span>
+                <span className="font-bold flex-1 min-w-0 break-words">{s.windows[w.id].title}</span>
                 {w.badge && <span className="bg-red-600 text-white px-1 text-[9px] font-bold">{w.badge}</span>}
               </button>
             ))}
             <hr className="border-t border-[#808080] border-b border-white my-1" />
             <button
               onClick={onOpenSubway}
-              className="flex items-center gap-2 px-2 py-1 text-left text-[11px] hover:bg-[#000080] hover:text-white bg-transparent border-0 cursor-pointer"
+              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-11 px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
             >
               <RetroIcon name="bolt" size={14} /> Subway Focus (+50%)
             </button>
             <button
               onClick={onCascade}
-              className="flex items-center gap-2 px-2 py-1 text-left text-[11px] hover:bg-[#000080] hover:text-white bg-transparent border-0 cursor-pointer"
+              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-11 px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
             >
               <RetroIcon name="box" size={14} /> Tidy / Cascade Windows
             </button>
             <button
               onClick={onOpenAchievements}
-              className="flex items-center gap-2 px-2 py-1 text-left text-[11px] hover:bg-[#000080] hover:text-white bg-transparent border-0 cursor-pointer"
+              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-11 px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
             >
               <RetroIcon name="diamond" size={14} /> Achievements ({s.meta.achievements.length})
             </button>
             <button
               onClick={onStartNew}
-              className="flex items-center gap-2 px-2 py-1 text-left text-[11px] hover:bg-[#000080] hover:text-white bg-transparent border-0 cursor-pointer"
+              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-11 px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
             >
               <RetroIcon name="briefcase" size={14} /> New Run / Class
             </button>
             <button
               onClick={onOpenSettings}
-              className="flex items-center gap-2 px-2 py-1 text-left text-[11px] hover:bg-[#000080] hover:text-white bg-transparent border-0 cursor-pointer"
+              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-11 px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
             >
               <RetroIcon name="upgrades" size={14} /> Settings & Save
             </button>
           </div>
-        </div>
+        </nav>
       )}
 
       {/* Main Bottom Taskbar */}
-      <div className="win-outset min-h-[36px] py-0.5 px-1 flex items-center gap-1 overflow-x-auto os-safe-bottom">
+      <div className="win-outset min-h-[36px] py-0.5 px-1 flex items-center gap-1 os-safe-bottom">
         <button
+          id="slop-start"
+          aria-controls="slop-start-menu"
+          aria-expanded={s.startMenuOpen}
           onClick={onToggleStart}
-          className={`win-btn h-[28px] px-2 flex items-center gap-1 text-[11px] shrink-0 ${s.startMenuOpen ? 'brightness-90' : ''}`}
+          className={`win-btn h-[28px] max-[899px]:h-11 px-2 flex items-center gap-1 text-[11px] shrink-0 ${s.startMenuOpen ? 'brightness-90' : ''}`}
         >
           <RetroIcon name="slop" size={15} />
           <span className="font-black tracking-wide">SLOP</span>
@@ -147,13 +151,14 @@ export function Taskbar({
         <div className="w-[2px] h-[22px] border-l border-[#808080] border-r border-white shrink-0 mx-0.5" />
 
         <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto no-scrollbar">
-          {visibleWins.map((w) => {
+          {(isMobile ? visibleWins.filter((w) => primary.includes(w.id)) : visibleWins).map((w) => {
             const active = isMobile ? s.mobileTab === w.id : s.windows[w.id].open && !s.windows[w.id].minimized;
             return (
               <button
                 key={w.id}
                 onClick={() => onOpenWin(w.id)}
-                className={`win-btn h-[28px] px-1.5 flex items-center gap-1 text-[10px] shrink-0 ${
+                aria-pressed={active}
+                className={`win-btn h-[28px] max-[899px]:h-11 max-[899px]:flex-1 max-[899px]:justify-center px-1.5 flex items-center gap-1 text-[10px] shrink-0 ${
                   active ? 'bg-[#dfdfdf] ring-2 ring-[#000080]' : ''
                 }`}
               >
@@ -170,7 +175,7 @@ export function Taskbar({
         </div>
 
         {/* System Tray */}
-        <div className="win-inset h-[24px] px-2 flex items-center gap-2 text-[10px] font-bold shrink-0 bg-[#c0c0c0]">
+        <div className="win-inset h-[24px] max-[899px]:hidden px-2 flex items-center gap-2 text-[10px] font-bold shrink-0 bg-[#c0c0c0]">
           <button
             onClick={onToggleMute}
             className="bg-transparent border-0 p-0 cursor-pointer text-[11px]"

@@ -34,16 +34,31 @@ export default function App() {
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 900);
   const [subwayOpen, setSubwayOpen] = useState(false);
 
+  const showingEnding = Boolean(s.ending && s.activeModal !== 'class_pick');
+  const showingMiniGame = !s.ending && !s.activeModal && s.miniGame.type !== 'none';
+  const showingRelic = !s.ending && !s.activeModal && !showingMiniGame && s.relicDraftQueue.length > 0;
+  const desktopInert = Boolean(s.activeModal || showingEnding || showingMiniGame || showingRelic);
+
   useEffect(() => {
     startGameLoop();
     const onResize = () => setIsMobile(window.innerWidth < 900);
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const st = useGameStore.getState().s;
+      const storeAct = useGameStore.getState().act;
+      if (e.key === 'Escape') {
+        if (st.activeModal && !st.needsClassPick) storeAct.setModal(null);
+        else if (st.startMenuOpen) {
+          storeAct.toggleStart(false);
+          document.getElementById('slop-start')?.focus();
+        }
+        return;
+      }
+      if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey ||
+          (e.target instanceof Element && e.target.closest('input, textarea, select, button, a[href], summary, [contenteditable], [role="button"], [role="slider"]')) ||
+          st.activeModal || st.ending || st.needsClassPick || st.startMenuOpen ||
+          st.miniGame.type !== 'none' || st.relicDraftQueue.length > 0) return;
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
-        const st = useGameStore.getState().s;
-        if (st.activeModal || st.ending || st.miniGame.type !== 'none' || st.relicDraftQueue.length > 0) return;
         const res = useGameStore.getState().act.clickPost();
         emitFloatBurst(
           140 + Math.random() * 90,
@@ -51,9 +66,8 @@ export default function App() {
           res.gained,
           res.isCrit
         );
-      } else if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+      } else if (!e.repeat) {
         const lower = e.key.toLowerCase();
-        const storeAct = useGameStore.getState().act;
         if (lower === '1') storeAct.setMode('linkedin');
         else if (lower === '2') storeAct.setMode('aita');
         else if (lower === '3') storeAct.setMode('rage');
@@ -154,10 +168,11 @@ export default function App() {
 
   return (
     <div
-      className={`os-desktop era-${s.era} ${tlSkin} w-screen h-screen flex flex-col overflow-hidden relative ${
+      className={`os-desktop era-${s.era} ${tlSkin} w-screen h-dvh flex flex-col overflow-hidden relative ${
         s.meta.reducedMotion ? 'reduced-motion' : ''
       }`}
     >
+      <div className="contents" inert={desktopInert}>
       {/* Top Unregistered Title Strip */}
       <div className="bg-[#000080] text-white text-[10px] px-2 py-0.5 flex items-center justify-between gap-2 shrink-0 win-mono z-[950] border-b border-black">
         <div className="truncate font-bold flex items-center gap-1.5 min-w-0">
@@ -403,16 +418,18 @@ export default function App() {
       {/* Floating Click Popups */}
       <CanvasFX />
 
+      </div>
+
       {/* Modals & Overlays */}
-      <RelicDraftModal s={s} onPick={act.pickRelic} />
-      <MiniGamesOverlay
+      {showingRelic && <RelicDraftModal s={s} onPick={act.pickRelic} />}
+      {showingMiniGame && <MiniGamesOverlay
         s={s}
         onApologyTap={act.apologyTap}
         onCaptchaPick={act.captchaPick}
         onRatioTap={act.ratioTap}
         onMutinyPick={act.mutinyPick}
         onVcHit={act.vcHit}
-      />
+      />}
       {s.activeModal === 'class_pick' && (
         <ClassPickModal
           s={s}
@@ -433,11 +450,11 @@ export default function App() {
       {s.activeModal === 'achievements' && (
         <AchievementsModal s={s} onClose={() => act.setModal(null)} />
       )}
-      <EndingScreen
+      {showingEnding && <EndingScreen
         s={s}
         onNewRun={() => act.setModal('class_pick')}
         onCopyWrapped={act.markWrappedCopied}
-      />
+      />}
     </div>
   );
 }

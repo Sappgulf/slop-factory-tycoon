@@ -8,6 +8,9 @@ import {
   setPipeline,
   stepSimulation,
   tapApologyStep,
+  hitVCBuzzword,
+  pickRelic,
+  resolveMutiny,
 } from '../src/game/engine.ts';
 import { GENERATORS } from '../src/game/data/generators.ts';
 import { PLATFORMS } from '../src/game/data/platforms.ts';
@@ -16,6 +19,10 @@ import { UPGRADES } from '../src/game/data/upgrades.ts';
 // Headless pacing sim playing like an engaged human across Eras 0-7
 const s = createInitialState(undefined, { classId: 'prophet', timelineId: 'prime', seed: 'SIM-1', skipClassPick: true });
 const milestones: Record<number, number> = { 0: 0 };
+let lastEra = 0;
+function recordMilestones() {
+  while (lastEra < s.era) milestones[++lastEra] = s.playTimeSec;
+}
 
 for (let t = 0; t < 1800; t++) {
   if (t % 2 === 0 && s.era < 3) {
@@ -23,9 +30,14 @@ for (let t = 0; t < 1800; t++) {
     clickGenerate(s);
   }
   if (s.miniGame.type === 'apology') tapApologyStep(s);
-  if (s.miniGame.type === 'mutiny') s.miniGame = { type: 'none' };
+  if (s.miniGame.type === 'mutiny') resolveMutiny(s, 'revshare');
+  if (s.miniGame.type === 'vc_bingo') for (let i = 0; i < 4; i++) hitVCBuzzword(s, i);
 
-  stepSimulation(s, 1);
+  // Runtime bounds individual ticks to 250ms. Four substeps equal one game second.
+  for (let tick = 0; tick < 4; tick++) {
+    stepSimulation(s, 0.25);
+    recordMilestones();
+  }
 
   if (s.era === 2 && s.ingest !== 'bot_loop') {
     setPipeline(s, { ingest: 'bot_loop', outlet: 'pdf997' });
@@ -43,15 +55,14 @@ for (let t = 0; t < 1800; t++) {
     }
   }
   if (s.relicDraftQueue.length > 0) {
-    s.relics.push(s.relicDraftQueue.shift()![0]);
+    pickRelic(s, s.relicDraftQueue[0][0]);
   }
   recomputeDerived(s);
 
-  if (milestones[s.era] === undefined) {
-    milestones[s.era] = t;
-  }
+  recordMilestones();
 }
 
 console.log('=== Slop Factory Tycoon Pacing Sim ===');
-console.log('Era unlock times (sec):', milestones);
+if (s.playTimeSec !== 1800) throw new Error(`Expected 1800 seconds, got ${s.playTimeSec}`);
+console.log('Scripted buyer, not a human playthrough. Era unlock times (game sec):', milestones);
 console.log(`End @ 30m: Era ${s.era}, DIR ${s.dir.toFixed(2)}%, Slop/s ${Math.floor(s.slopPerSec)}, MRR/s $${Math.floor(s.mrrPerSec)}, Platforms: ${Object.keys(s.platforms).length}`);
