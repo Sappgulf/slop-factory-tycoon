@@ -578,6 +578,7 @@ export function recomputeDerived(state: GameState, projection = false) {
   state.dir = Math.min(99.99, computedDir);
   const newEra = getEraForDir(state.dir);
   if (!state.ending && !state.needsClassPick && (state.clicks > 0 || state.totalSlop > 12)) {
+    if (newEra > state.era) sfxEraUp();
     while (newEra > state.era) {
       state.era += 1;
       state.maxEraReached = Math.max(state.maxEraReached, state.era);
@@ -588,7 +589,6 @@ export function recomputeDerived(state: GameState, projection = false) {
 
 function onEraAdvance(state: GameState, era: number) {
   const def = ERAS[era];
-  sfxEraUp();
   unlockAchievement(state, `era_${era}`);
   pushToast(state, `NEW ERA UNLOCKED — ${def.shortName.toUpperCase()}`, def.unlockSummary, 'unlock');
   setSloppy(state, era >= 6 ? 'glitch' : 'cool', def.sloppyLine, 12);

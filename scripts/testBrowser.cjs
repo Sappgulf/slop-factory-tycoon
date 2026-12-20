@@ -60,6 +60,65 @@ async function eachPage(browser, options, test) {
         await screenshot(p, engine.name() + '-fresh-run');
         console.log(engine.name(), 'unbooted reload, native Space and real posting OK');
       });
+      await eachPage(b, mobile ? { ...options, viewport: { width: 320, height: 568 } } : options, async (p) => {
+        await p.goto(url);
+        await boot(p).click();
+        const memo = p.locator('summary').filter({ hasText: 'Shift memo · 1 unsigned' });
+        await memo.waitFor();
+        const box = await memo.boundingBox();
+        assert(box && box.y >= 0 && box.y + box.height < (mobile ? 568 : 800));
+        await memo.click();
+        await button(p, /Wire the belt/).first().click();
+        if (mobile) {
+          await button(p, 'SLOP').click();
+          await p.getByRole('navigation', { name: 'Slop OS Start' }).getByRole('button', { name: /FACTORY_CAM.EXE/ }).click();
+        } else await button(p, 'CAM').click();
+        const desk = p.locator('.shift-desk:visible');
+        await desk.getByRole('button', { name: /^Generate .*lot\/s/ }).click();
+        for (let i = 0; i < 7; i++) await desk.getByRole('button', { name: 'Post + queue lot' }).click();
+        await p.waitForFunction((key) => {
+          dispatchEvent(new Event('beforeunload'));
+          return JSON.parse(localStorage.getItem(key)).strategy.shipped > 0;
+        }, saveKey, { polling: 250 });
+        await screenshot(p, engine.name() + '-factory-floor');
+        await desk.getByRole('button', { name: 'Exits', exact: true }).click();
+        await desk.getByText('Become the algorithm', { exact: true }).waitFor();
+        await p.reload();
+        let s = await readSave(p);
+        assert.equal(s.strategy.focus, 1);
+        assert.equal(s.strategy.choices[0], 'belt');
+        console.log(engine.name(), 'fresh start memo, actual dispatch, freight and reload OK');
+
+        // Late-game fixture exercises the UI, not the economics needed to reach it.
+        s = { ...s, era: 6, maxEraReached: 6, dir: 85, cred: 200, mutinyResolved: true,
+          vcBingoPending: false, relicDraftQueue: [['em_dash','ghost_kitchen','prompt_martyr']],
+          windows: { ...s.windows, factory_cam: { ...s.windows.factory_cam, z: 100 } },
+          zCounter: 101, mobileTab: 'factory_cam',
+          strategy: { ...s.strategy, receipts: 30000, readers: 110, machineLots: 110 },
+        };
+        await p.addInitScript(({ key, state }) => {
+          if (!sessionStorage.getItem('slop_late_fixture_loaded')) {
+            localStorage.setItem(key, JSON.stringify(state));
+            sessionStorage.setItem('slop_late_fixture_loaded', 'true');
+          }
+        }, { key: saveKey, state: s });
+        await p.reload();
+        const draft = button(p, /Prompt Leak Martyr/);
+        await draft.getByText('If installed now').waitFor();
+        await draft.click();
+        assert((await readSave(p)).relics.includes('prompt_martyr'));
+        await desk.getByRole('button', { name: 'Market', exact: true }).click();
+        await desk.getByRole('button', { name: /Sign Sponsors lease/ }).click();
+        const leased = await readSave(p);
+        assert(leased.strategy.sponsored && leased.strategy.deal.sector === 'Sponsors' && leased.cred < 200);
+        await screenshot(p, engine.name() + '-market-with-lease');
+        await desk.getByRole('button', { name: 'Exits', exact: true }).click();
+        await desk.getByRole('button', { name: 'Finish: Sell the company' }).click();
+        await desk.getByRole('button', { name: 'Confirm ending' }).click();
+        await button(p, /START NEXT RUN/).waitFor();
+        assert.equal((await readSave(p)).ending, 'vc_exit');
+        console.log(engine.name(), 'relic forecast/install, paid sponsor lease, qualified confirmed exit OK');
+      });
       for (const [ending, next] of [['unplug', /BOOT NEW TIMELINE/], ['vc_exit', /START NEXT RUN/], ['become_bot', /SPAWN NEXT HOST/]]) {
         await eachPage(b, options, async (p) => {
           await fixture(p, { era: 7, maxEraReached: 7, dir: 99.99, ending, meta: { totalExits: 2, exitEquity: 7, endingsSeen: [ending] } });
@@ -114,6 +173,15 @@ async function eachPage(browser, options, test) {
         await peer.close();
         console.log(engine.name(), 'previous save recovered from corrupt primary OK');
       });
+      if (!mobile && process.env.SLOP_OFFLINE_FILE) {
+        await eachPage(b, { ...options, offline: true }, async (p) => {
+          await p.goto(require('node:url').pathToFileURL(process.env.SLOP_OFFLINE_FILE).href);
+          await boot(p).click();
+          await button(p, /GENERATE SLOP/).first().click();
+          assert.equal((await readSave(p)).clicks, 1);
+          console.log('chromium single-file build boots and posts with network offline');
+        });
+      }
     } finally { await b.close(); }
   }
 })().catch((error) => { console.error(error); process.exitCode = 1; });
