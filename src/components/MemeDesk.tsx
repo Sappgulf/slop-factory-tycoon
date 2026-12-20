@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { saveMemePNG } from './memeExport';
 import { currentFlash, currentTrend, MEMES, memeGate, memeLots, memeShareText, type MemeKind, type PostedMeme } from '../game/memes';
 import type { GameState } from '../game/types';
 import { useGameStore } from '../game/store';
@@ -41,18 +42,31 @@ export function MemeArt({kind}:{kind:MemeKind}){
 }
 
 export function MemeCard({m,controls=false}:{m:PostedMeme;controls?:boolean}){
+  const card=useRef<HTMLElement>(null);
+  const [download,setDownload]=useState('');
   const [copy,setCopy]=useState<'idle'|'copied'|'manual'>('idle');
   const template=MEMES[m.kind];
   async function copyMeme(){
     try { await navigator.clipboard.writeText(memeShareText(m));setCopy('copied');}
     catch {setCopy('manual');}
   }
-  return <figure className={`meme-card meme-${m.kind}`}>
+  async function downloadMeme(){
+    const svg=card.current?.querySelector('svg');
+    if(!svg)return;
+    setDownload('');
+    try{await saveMemePNG(svg,m);setDownload('PNG requested.');}
+    catch{setDownload('PNG unavailable here. Copy the caption instead.');}
+  }
+  return <figure ref={card} className={`meme-card meme-${m.kind}`}>
     <div className="meme-kicker"><span>{template.badge}</span><span>{m.trend?'↑ ON TREND':template.label}</span></div>
     <MemeArt kind={m.kind}/>
     <figcaption><b>{template.captions[m.caption]}</b><q>{m.quote}</q><small>Crop from {m.handle}</small></figcaption>
     {controls&&<>
-      <button className="win-btn meme-share" onClick={copyMeme}>{copy==='copied'?'Caption copied':'Copy meme caption'}</button>
+      <div className="meme-share-row">
+        <button className="win-btn meme-share" onClick={copyMeme}>{copy==='copied'?'Caption copied':'Copy meme caption'}</button>
+        <button className="win-btn meme-share" onClick={downloadMeme}>Save PNG</button>
+      </div>
+      {!!download&&<p className="meme-status" role="status">{download}</p>}
       {copy==='manual'&&<textarea aria-label="Meme caption to copy" readOnly rows={4} value={memeShareText(m)} onFocus={e=>e.currentTarget.select()}/>}
     </>}
   </figure>;

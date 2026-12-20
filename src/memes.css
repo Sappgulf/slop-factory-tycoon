@@ -32,3 +32,5 @@
  .meme-entry button{min-height:38px;padding-inline:5px;font-size:10px}
  .meme-lab select{font-size:16px}
 }
+
+.meme-share-row{display:flex;flex-wrap:wrap;gap:3px}.meme-share-row .meme-share{flex:1}

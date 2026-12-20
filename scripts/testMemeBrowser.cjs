@@ -1,6 +1,6 @@
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
-const {mkdirSync}=require('node:fs');
+const {mkdirSync,readFileSync}=require('node:fs');
 const url=process.env.SLOP_URL||'http://127.0.0.1:9115';
 const out=process.env.SLOP_SCREENSHOTS;
 const key='slop_factory_tycoon_v1';
@@ -39,6 +39,14 @@ const save=(page)=>page.evaluate(k=>{dispatchEvent(new Event('beforeunload'));re
    await button(nav,'Folder (1)').click();
    await button(p,'Copy meme caption').click();
    assert.match(await p.evaluate(()=>window.copiedMeme),/NORMAL WEBSITE, NORMAL DAY/);
+   const downloadP=p.waitForEvent('download',{timeout:8000});
+   await button(p,'Save PNG').click();
+   const file=await downloadP;
+   assert.equal(file.suggestedFilename(),'slop-deepfried.png');
+   const data=readFileSync(await file.path());
+   assert.equal(data.toString('hex',0,8),'89504e470d0a1a0a');
+   assert.equal(data.readUInt32BE(16),960);
+   assert.equal(data.readUInt32BE(20),589);
    await p.clock.runFor(8200);
    const after=await save(p);
    assert(after.strategy.operations.badShipped>=1.9);

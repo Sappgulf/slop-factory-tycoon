@@ -11,7 +11,8 @@
     "test": "esbuild scripts/testSuite.ts --bundle --platform=node --outfile=/tmp/testSuite.cjs && node /tmp/testSuite.cjs",
     "sim": "esbuild scripts/simBalance.ts --bundle --platform=node --outfile=/tmp/simBalance.cjs && node /tmp/simBalance.cjs",
     "test:browser": "node scripts/testBrowser.cjs",
-    "test:daily": "node scripts/testDailyBrowser.cjs"
+    "test:daily": "node scripts/testDailyBrowser.cjs",
+    "test:memes": "node scripts/testMemeBrowser.cjs"
   },
   "dependencies": {
     "react": "^19.0.0",
