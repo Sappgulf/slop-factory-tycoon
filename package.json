@@ -12,7 +12,8 @@
     "sim": "esbuild scripts/simBalance.ts --bundle --platform=node --outfile=/tmp/simBalance.cjs && node /tmp/simBalance.cjs",
     "test:browser": "node scripts/testBrowser.cjs",
     "test:daily": "node scripts/testDailyBrowser.cjs",
-    "test:memes": "node scripts/testMemeBrowser.cjs"
+    "test:memes": "node scripts/testMemeBrowser.cjs",
+    "test:shift-entry": "node scripts/testShiftEntry.cjs"
   },
   "dependencies": {
     "react": "^19.0.0",
