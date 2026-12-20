@@ -24,6 +24,7 @@ async function ensurePower(p,id){
    const p=await b.newPage({viewport:{width:w,height:h},isMobile:engine===webkit,hasTouch:engine===webkit});
    p.setDefaultTimeout(7000);
    const errors=[];p.on('pageerror',e=>errors.push(e.message));
+   await p.clock.install();
    await p.goto(host+'/#factory-shift');
    await p.getByTestId('floor-run').waitFor();
    await p.waitForFunction(k=>localStorage.getItem(k)!==null,scope);
@@ -35,8 +36,12 @@ async function ensurePower(p,id){
    }
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    if(out)await p.screenshot({path:`${out}/floor-${engine.name()}-start.png`});
-   for(let i=1;i<=3;i++){
-    const id='lot-'+i;
+   // Pick the best provenance from the first six batches rather than winning by chance with the first three.
+   const order=(await state(p)).lots.slice(0,6).sort((a,z)=>a.sourceRisk-z.sourceRisk||z.quality-a.quality)
+     .slice(0,3).sort((a,z)=>a.arrivalAtSeconds-z.arrivalAtSeconds);
+   for(const [i,{id,arrivalAtSeconds}] of order.entries()){
+    const wait=Math.max(0,arrivalAtSeconds-(await state(p)).elapsedSeconds);
+    if(wait>0)await p.clock.runFor(Math.ceil(wait+1)*1000);
     await p.getByLabel('Choose a batch from the queue').selectOption(id);
     for(const [idx,station] of ['press','pack','dispatch'].entries()){
      assert((await state(p)).status==='running','working a batch cannot close a shift');

@@ -193,3 +193,13 @@
 }
 @media(max-height:620px) { .floor-strain small { display:none; } .floor-strain { margin-top:3px; } .floor-station h3 { min-height:20px; } .floor-section-head { margin-bottom:4px; } .floor-work,.floor-power { padding:6px; } }
 @media(prefers-reduced-motion:reduce) { .floor-board *,.floor-board *::before,.floor-board *::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+
+/* On the shortest phones, a long supplier name must not push the primary tap
+   offscreen. Keep its action above the variable-length provenance, not smaller. */
+@media (max-width: 380px) and (max-height: 620px) {
+  .floor-lot { display:flex; flex-direction:column; }
+  .floor-lot__topline { order:0; }
+  .floor-lot__action-row { order:1; margin:3px 0 5px; }
+  .floor-lot__identity { order:2; }
+  .floor-lot__arrival { order:3; }
+}
