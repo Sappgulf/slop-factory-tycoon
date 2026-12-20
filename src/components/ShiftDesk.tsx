@@ -1,3 +1,4 @@
+import { RivalReport } from './OperationsDesk';
 import { useState } from 'react';
 import type { EndingType, GameState } from '../game/types';
 import { DEAL_COPY, RIDER_COPY, dealCost, MEMOS, ROUTES, routeProgress, SECTORS, sectorOwner, who } from '../game/strategy';
@@ -24,6 +25,7 @@ export function MarketDesk({s}:{s:GameState}){
   if(s.era<3)return <section className="shift-paper"><header><small>SWITCHBOARD / OFFLINE</small><strong>The market opens in Era 3.</strong></header><p>The Feed, sponsors and compute pool elect rival operators. Each sells a different 45-second lease.</p></section>;
   const active=s.strategy.deal && s.strategy.deal.expires>s.playTimeSec?s.strategy.deal:null;
   return <section className="shift-paper"><header><small>EXCHANGE / CONCESSIONS</small><strong>Who owns the wires?</strong></header>
+    <RivalReport s={s}/>
     <p>One lease at a time. Bot ownership swings the sector vote and lowers your signing fee. Next vote in {45-Math.floor(s.playTimeSec)%45}s.</p>
     {SECTORS.map(sector=>{const owner=sectorOwner(s,sector), cost=dealCost(s,sector), held=active?.sector===sector;
     return <div className="shift-slip" key={sector}><small>{sector.toUpperCase()} / {held?'LEASED':'ON THE BLOCK'}</small><b>{who(owner)}</b><p>{DEAL_COPY[sector]} <i>{RIDER_COPY[owner]}</i></p>

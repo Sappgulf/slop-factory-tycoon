@@ -119,6 +119,62 @@ async function eachPage(browser, options, test) {
         assert.equal((await readSave(p)).ending, 'vc_exit');
         console.log(engine.name(), 'relic forecast/install, paid sponsor lease, qualified confirmed exit OK');
       });
+      await eachPage(b, options, async (p) => {
+        await p.clock.install();
+        const eraTwo = { era: 2, maxEraReached: 2, dir: 10, mrr: 400, cred: 50, eventCooldown: 150, mobileTab: 'factory_cam' };
+        await fixture(p, eraTwo);
+        await p.goto(url);
+        if (!mobile) await button(p, 'CAM').click();
+        const desk = p.locator('.shift-desk:visible');
+        await desk.getByRole('button', { name: 'Ops', exact: true }).click();
+        await desk.getByRole('button', { name: /Install Second press/ }).click();
+        assert((await readSave(p)).strategy.operations.projects.press);
+        await desk.getByRole('button', { name: 'Take order' }).click();
+        await desk.getByRole('button', { name: 'Floor', exact: true }).click();
+        await desk.getByRole('button', { name: /^Moderate .*lot\/s/ }).click();
+        for (let i = 0; i < 15; i++) await desk.getByRole('button', { name: 'Post + queue lot' }).click();
+        await p.clock.runFor(30000);
+        const won = await readSave(p);
+        assert.equal(won.strategy.operations.wins, 1);
+        assert(won.strategy.operations.goodShipped >= 20);
+        assert.equal(won.strategy.operations.losses, 0);
+        await p.reload();
+        assert.equal((await readSave(p)).strategy.operations.wins, 1);
+        await screenshot(p, engine.name() + '-ops-delivery');
+        console.log(engine.name(), 'real controls: install press, accept rush, route crew, deliver, reload OK');
+      });
+      await eachPage(b, options, async (p) => {
+        await p.clock.install();
+        await fixture(p, { era: 2, maxEraReached: 2, dir: 10, mrr: 400, cred: 50, eventCooldown: 150,
+          mobileTab: 'factory_cam', heat: 95, overclock: true, generators: {} });
+        await p.goto(url);
+        if (!mobile) await button(p, 'CAM').click();
+        const desk = p.locator('.shift-desk:visible');
+        await desk.getByRole('button', { name: 'Ops', exact: true }).click();
+        await desk.getByRole('button', { name: 'Take order' }).click();
+        await p.clock.runFor(8200);
+        await desk.getByText('Press offline', { exact: true }).waitFor();
+        await screenshot(p, engine.name() + '-ops-fault');
+        await desk.getByRole('button', { name: /Bypass review/ }).click();
+        assert((await readSave(p)).strategy.operations.bypassUntil > 0);
+        await desk.getByRole('button', { name: 'Floor', exact: true }).click();
+        await desk.getByRole('button', { name: 'Post + queue lot' }).click();
+        await p.clock.runFor(8000);
+        const cut = await readSave(p);
+        assert(cut.strategy.operations.badShipped > 0);
+        assert(cut.strategy.operations.order.delivered <= cut.strategy.operations.goodShipped + 1e-6);
+        await p.clock.runFor(31000);
+        const failed = await readSave(p);
+        assert.equal(failed.strategy.operations.losses, 1);
+        assert(failed.strategy.operations.poach);
+        await desk.getByRole('button', { name: /^Ops/ }).click();
+        await desk.getByRole('button', { name: /^Back / }).click();
+        const settled = await readSave(p);
+        assert.equal(settled.strategy.operations.poach, null);
+        assert(settled.strategy.operations.counterUntil > settled.playTimeSec);
+        assert(settled.cred <= 40);
+        console.log(engine.name(), 'timed real fault, dirty bypass, blown deadline, rival counteroffer OK');
+      });
       for (const [ending, next] of [['unplug', /BOOT NEW TIMELINE/], ['vc_exit', /START NEXT RUN/], ['become_bot', /SPAWN NEXT HOST/]]) {
         await eachPage(b, options, async (p) => {
           await fixture(p, { era: 7, maxEraReached: 7, dir: 99.99, ending, meta: { totalExits: 2, exitEquity: 7, endingsSeen: [ending] } });

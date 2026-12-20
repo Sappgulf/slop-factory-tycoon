@@ -1,3 +1,4 @@
+import { operationsFactor } from './operations';
 import { addBatch, freshStrategy, readStrategy, stepFloor, procurement, routeProgress, strategyFactors } from './strategy';
 import { sfxBuy, sfxClick, sfxCrit, sfxEraUp, sfxError, sfxFlatline, sfxNotify, sfxShutdown, sfxSiren, sfxStartup, setMuted } from './audio';
 import { CAP_PERKS } from './data/capTable';
@@ -329,6 +330,7 @@ export function computeDirFromWeight(state: GameState): number {
 
 export function recomputeDerived(state: GameState, projection = false) {
   const policy = strategyFactors(state);
+  const floor = operationsFactor(state);
   const tl = getTimeline(state);
   const equityMult = 1 + state.meta.exitEquity * 0.25;
 
@@ -379,6 +381,7 @@ export function recomputeDerived(state: GameState, projection = false) {
   }
   computeCap += policy.cap;
   state.computeCap = computeCap;
+  computeUsed += floor.draw;
   state.computeUsed = computeUsed;
   state.throttled = computeUsed > computeCap;
 
@@ -549,8 +552,8 @@ export function recomputeDerived(state: GameState, projection = false) {
   }
 
   slopMult *= policy.output;
-  mrrMult *= policy.revenue;
-  heatPerSec += policy.heat;
+  mrrMult *= policy.revenue * floor.revenue;
+  heatPerSec += policy.heat + floor.heat;
   state.slopPerSec = Math.max(0, rawSlop * slopMult * brainrotMult);
   state.mrrPerSec = Math.max(0, (rawMrr + mrrBonus) * mrrMult * (state.outlet === 'adsense' ? brainrotMult : Math.max(1, brainrotMult * 0.6)));
   state.heatPerSec = heatPerSec;

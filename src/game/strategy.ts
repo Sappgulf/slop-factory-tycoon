@@ -1,3 +1,4 @@
+import { bookShipment, freshOperations, operationsFactor, readOperations, rivalCost, tickOperations, type Operations } from './operations';
 // Fulfilment is a second, finite production line. Base idle income is not put at risk.
 import type { EndingType, FactionId, GameState } from './types';
 import { FACTIONS } from './data/factions';
@@ -9,10 +10,11 @@ export type Sector = typeof SECTORS[number];
 export type Strategy = {
   v: 1; legacy: boolean; focus: Station | null; queue: number[]; humanCargo: number[]; machineCargo: number[]; sponsored: boolean; shipped: number;
   receipts: number; readers: number; machineLots: number; choices: Record<string,string>;
+  operations: Operations;
   deal: null | { sector: Sector; owner: FactionId; expires: number };
 };
 export function freshStrategy(legacy=false): Strategy {
-  return {v:1,legacy,focus:null,queue:[0,0,0,0],humanCargo:[0,0,0,0],machineCargo:[0,0,0,0],sponsored:false,shipped:0,receipts:0,readers:0,machineLots:0,choices:{},deal:null};
+  return {v:1,legacy,focus:null,queue:[0,0,0,0],humanCargo:[0,0,0,0],machineCargo:[0,0,0,0],sponsored:false,shipped:0,receipts:0,readers:0,machineLots:0,choices:{},operations:freshOperations(),deal:null};
 }
 type Terms = Partial<{output:number; revenue:number; click:number; heat:number; cap:number; bots:number; infra:number; readers:number; machine:number; speed:number}>;
 type Option = {id:string; title:string; terms:Terms; note:string};
@@ -55,6 +57,8 @@ export function readStrategy(input:unknown):Strategy {
   b.humanCargo=STATIONS.map((_,i)=>num(d.humanCargo?.[i],b.queue[i]));
   b.machineCargo=STATIONS.map((_,i)=>num(d.machineCargo?.[i],b.queue[i]-b.humanCargo[i]));
   b.sponsored=d.sponsored===true;
+  b.operations=readOperations(d.operations);
+  b.operations.dirtyAtDock=Math.min(b.queue[3],b.operations.dirtyAtDock);
   for(const k of ['shipped','receipts','readers','machineLots'] as const) b[k]=num(d[k]);
   for(let i=0;i<MEMOS.length;i++) {
     const v=d.choices?.[i]; if(MEMOS[i].options.some(x=>x.id===v)) b.choices[i]=v!;
@@ -83,7 +87,8 @@ export function sectorOwner(s:GameState,sector:Sector):FactionId {
   return pool.reduce((w,id,i)=>s.factionShares[id]+(i===phase?32:0)>s.factionShares[w]+(pool.indexOf(w)===phase?32:0)?id:w,pool[phase]);
 }
 export function dealCost(s:GameState,sector:Sector):number {
-  return Math.max(4,18-Math.floor((s.factionShares[sectorOwner(s,sector)]||0)/7));
+  const owner = sectorOwner(s,sector);
+  return Math.max(4,18-Math.floor((s.factionShares[owner]||0)/7)+rivalCost(s,owner));
 }
 export function who(id:FactionId){return FACTIONS.find(f=>f.id===id)!.name}
 export function canPlay(s:GameState){return !s.ending&&!s.needsClassPick}
@@ -120,7 +125,8 @@ export const procurement=(rarity:string,infra:boolean)=>rarity==='gold'?(infra?1
 export function stationRates(s:GameState):number[]{
   const speed=strategyFactors(s).speed;
   const load=s.computeUsed/Math.max(1,s.computeCap);
-  return [1.16,1.05/Math.max(1,load*1.6),1.08/(1+s.heat/62),.94].map((v,i)=>v*speed*(s.strategy.focus===null?1:s.strategy.focus===i?1.85:.86));
+  const o = operationsFactor(s);
+  return [1.16,o.generate*1.05/Math.max(1,load*1.6),o.moderate*1.08/(1+s.heat/62),.94].map((v,i)=>v*speed*(s.strategy.focus===null?1:s.strategy.focus===i?1.85:.86));
 }
 export function addBatch(s:GameState,qty:number){
   const d=s.strategy, n=Math.min(Math.max(0,12-d.queue[0]),Math.max(0,qty));
@@ -129,7 +135,8 @@ export function addBatch(s:GameState,qty:number){
   if(s.ingest==='bot_loop'||s.ingest==='scrape')d.machineCargo[0]+=n*(s.ingest==='bot_loop'?1:.5);
 }
 export function stepFloor(s:GameState,dt:number):void{
-  const d=s.strategy,f=strategyFactors(s);
+  tickOperations(s,dt);
+  const d=s.strategy,f=strategyFactors(s),o=operationsFactor(s);
   if(d.deal&&d.deal.expires<=s.playTimeSec) d.deal=null;
   const auto=s.slopPerSec>0?Math.min(1.8,.30+Math.log10(1+s.slopPerSec)*.30):0;
   addBatch(s,auto*dt);
@@ -139,11 +146,21 @@ export function stepFloor(s:GameState,dt:number):void{
     if(n<=0)continue;
     const share=n/d.queue[i], human=d.humanCargo[i]*share, machine=d.machineCargo[i]*share;
     d.humanCargo[i]-=human;d.machineCargo[i]-=machine;d.queue[i]-=n;
-    if(i<3){d.queue[i+1]+=n;d.humanCargo[i+1]+=human;d.machineCargo[i+1]+=machine;continue}
+    if(i<3){
+      d.queue[i+1]+=n;d.humanCargo[i+1]+=human;d.machineCargo[i+1]+=machine;
+      if (i===2 && o.bypass) d.operations.dirtyAtDock+=n*.5;
+      continue;
+    }
+    const dirty=Math.min(n,d.operations.dirtyAtDock*share);
+    d.operations.dirtyAtDock=Math.max(0,d.operations.dirtyAtDock-dirty);
+    const clean=n-dirty;
     d.shipped+=n;
-    const invoice=n*(.65+s.era*.7)*f.revenue; d.receipts+=invoice; s.mrr+=invoice;
-    d.readers+=human*(s.outlet==='sell_data'?.3:1)*f.readers;
-    d.machineLots+=machine*f.machine;
+    const invoice=(clean+dirty*.35)*(.65+s.era*.7)*f.revenue*o.revenue;
+    d.receipts+=invoice;s.mrr+=invoice;
+    d.readers+=human*(clean/n)*(s.outlet==='sell_data'?.3:1)*f.readers;
+    d.machineLots+=machine*(clean/n)*f.machine;
+    if(dirty>0)s.heat=Math.min(100,s.heat+dirty*.65);
+    bookShipment(s,clean,dirty);
   }
 }
 export const ROUTES:{id:EndingType;title:string;era:number;goal:number;hint:string}[]=[

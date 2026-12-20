@@ -1,3 +1,4 @@
+import './operationsSuite';
 import './strategySuite';
 import assert from 'node:assert/strict';
 import {

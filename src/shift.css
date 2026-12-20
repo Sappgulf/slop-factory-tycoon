@@ -33,3 +33,13 @@
   .shift-status,.shift-actions{padding:2px 5px}
   .shift-note{margin:0;padding:2px 5px}
 }
+
+.ops-report{margin:5px;padding:6px 8px;background:#183f48;color:#f9efce;font:11px/1.4 system-ui,sans-serif}
+.ops-alert{border-left:4px solid #a64d32;background:#ffece0}
+.ops-strip{width:100%;background:#f8d796;color:#432a18;display:flex;justify-content:space-between;align-items:center;gap:4px;padding:4px 6px;border-bottom:1px solid #92623c;font:700 10px ui-monospace,monospace}
+.ops-strip span{font-weight:500;white-space:nowrap}
+.ops-choices{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.ops-choices button{flex:1 1 100px;padding:5px;font-size:11px}
+.ops-choices button span{display:block;font-size:9px;font-weight:normal}
+.ops-desk progress{width:100%;height:9px;accent-color:#286b61}
+@media(pointer:coarse){.ops-strip,.ops-choices .win-btn{min-height:44px}}
