@@ -121,7 +121,7 @@ async function eachPage(browser, options, test) {
       });
       await eachPage(b, options, async (p) => {
         await p.clock.install();
-        const eraTwo = { era: 2, maxEraReached: 2, dir: 10, mrr: 400, cred: 50, eventCooldown: 150, mobileTab: 'factory_cam' };
+        const eraTwo = { era: 2, maxEraReached: 2, dir: 10, mrr: 400, cred: 50, eventCooldown: 150, mobileTab: 'factory_cam', generators: { intern: 2 } };
         await fixture(p, eraTwo);
         await p.goto(url);
         if (!mobile) await button(p, 'CAM').click();
@@ -135,7 +135,7 @@ async function eachPage(browser, options, test) {
         for (let i = 0; i < 15; i++) await desk.getByRole('button', { name: 'Post + queue lot' }).click();
         await p.clock.runFor(30000);
         const won = await readSave(p);
-        assert.equal(won.strategy.operations.wins, 1);
+        assert.equal(won.strategy.operations.wins, 1, JSON.stringify(won.strategy.operations));
         assert(won.strategy.operations.goodShipped >= 20);
         assert.equal(won.strategy.operations.losses, 0);
         await p.reload();
@@ -172,7 +172,7 @@ async function eachPage(browser, options, test) {
         const settled = await readSave(p);
         assert.equal(settled.strategy.operations.poach, null);
         assert(settled.strategy.operations.counterUntil > settled.playTimeSec);
-        assert(settled.cred <= 40);
+        assert(settled.cred <= failed.cred - 9.9);
         console.log(engine.name(), 'timed real fault, dirty bypass, blown deadline, rival counteroffer OK');
       });
       for (const [ending, next] of [['unplug', /BOOT NEW TIMELINE/], ['vc_exit', /START NEXT RUN/], ['become_bot', /SPAWN NEXT HOST/]]) {
