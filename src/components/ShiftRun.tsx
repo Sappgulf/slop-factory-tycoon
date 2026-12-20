@@ -95,7 +95,7 @@ export function ShiftRun({onExit}: {onExit: () => void}) {
   const leave = () => {
     if (guard.current === 'damaged' || guard.current === 'elsewhere') { onExit(); return; }
     if (persist()) onExit();
-    else if (guard.current !== 'elsewhere') setGuard('uncertain-exit');
+    else if (blockedStorage.current) setGuard('uncertain-exit');
   };
   const replay = (same: boolean) => {
     const next = newFloorShift(same ? live.current.seed : newTicketSeed());
