@@ -37,7 +37,9 @@ export default function App() {
   const showingEnding = Boolean(s.ending && s.activeModal !== 'class_pick');
   const showingMiniGame = !s.ending && !s.activeModal && s.miniGame.type !== 'none';
   const showingRelic = !s.ending && !s.activeModal && !showingMiniGame && s.relicDraftQueue.length > 0;
-  const desktopInert = Boolean(s.activeModal || showingEnding || showingMiniGame || showingRelic);
+  const blockingOverlay = Boolean(s.activeModal || showingEnding || showingMiniGame || showingRelic);
+  const showingAway = Boolean(s.awayMessage && !blockingOverlay);
+  const desktopInert = blockingOverlay || showingAway;
 
   useEffect(() => {
     startGameLoop();
@@ -56,7 +58,7 @@ export default function App() {
       if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey ||
           (e.target instanceof Element && e.target.closest('input, textarea, select, button, a[href], summary, [contenteditable], [role="button"], [role="slider"]')) ||
           st.activeModal || st.ending || st.needsClassPick || st.startMenuOpen ||
-          st.miniGame.type !== 'none' || st.relicDraftQueue.length > 0) return;
+          st.miniGame.type !== 'none' || st.relicDraftQueue.length > 0 || st.awayMessage) return;
       if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
         const res = useGameStore.getState().act.clickPost();
@@ -360,30 +362,14 @@ export default function App() {
           </div>
         )}
 
-        {/* Offline Return Guilt-Trip Popup */}
-        {s.awayMessage && (
-          <div className="fixed inset-0 bg-black/50 z-[2200] flex items-center justify-center p-3">
-            <div className="win-outset max-w-sm w-full p-1 shadow-[6px_6px_0_#000]">
-              <div className="win-titlebar">
-                <span>WHILE_YOU_TOUCHED_GRASS.TXT</span>
-              </div>
-              <div className="bg-white p-3 text-[11px] flex flex-col gap-2">
-                <p>{s.awayMessage}</p>
-                <button onClick={act.dismissAway} className="win-btn py-1.5">
-                  OK, BACK TO WORK
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </main>
 
       {/* Sloppy Mascot (Desktop) */}
-      <SloppyMascot
+      {!isMobile && <SloppyMascot
         mood={s.sloppyMood}
         line={s.sloppyLine}
         onClick={act.pokeSloppy}
-      />
+      />}
 
       {/* Bottom Start Taskbar + Marching Protest Bots */}
       <Taskbar
@@ -411,7 +397,7 @@ export default function App() {
       )}
 
       {/* Subtle CRT Scanlines in Era 6-7 */}
-      {s.era >= 6 && !s.meta.reducedMotion && (
+      {s.era >= 6 && !s.meta.reducedMotion && !isMobile && (
         <div className="crt-overlay fixed inset-0 z-[1400] pointer-events-none" />
       )}
 
@@ -420,6 +406,22 @@ export default function App() {
 
       </div>
 
+        {/* Offline Return Guilt-Trip Popup */}
+        {showingAway && (
+          <div role="dialog" aria-modal="true" aria-label="Save and offline report" className="fixed inset-0 bg-black/50 z-[2200] flex items-center justify-center p-3">
+            <div className="win-outset max-w-sm w-full p-1 shadow-[6px_6px_0_#000]">
+              <div className="win-titlebar">
+                <span>WHILE_YOU_TOUCHED_GRASS.TXT</span>
+              </div>
+              <div className="bg-white p-3 text-[11px] flex flex-col gap-2">
+                <p>{s.awayMessage}</p>
+                <button onClick={act.dismissAway} className="win-btn py-1.5">
+                  OK, BACK TO WORK
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       {/* Modals & Overlays */}
       {showingRelic && <RelicDraftModal s={s} onPick={act.pickRelic} />}
       {showingMiniGame && <MiniGamesOverlay

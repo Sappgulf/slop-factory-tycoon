@@ -52,7 +52,7 @@ export function Taskbar({
   return (
     <div className="relative shrink-0 z-[1000]">
       {/* Marching Pixel Protest Bots on top of taskbar! */}
-      {!s.meta.reducedMotion && botCount > 0 && (
+      {!isMobile && !s.meta.reducedMotion && botCount > 0 && (
         <div className="hidden md:block pointer-events-none fixed left-0 right-0 bottom-[32px] h-10 overflow-hidden z-[850]">
           {Array.from({ length: botCount }).map((_, i) => (
             <div
@@ -82,7 +82,7 @@ export function Taskbar({
 
       {/* Start Menu */}
       {s.startMenuOpen && (
-        <nav id="slop-start-menu" aria-label="Slop OS Start" className="win-outset absolute bottom-full left-1 z-[1100] w-[min(19rem,calc(100vw-0.5rem))] p-1 flex max-h-[calc(100dvh-4rem-env(safe-area-inset-bottom,0px))] shadow-[4px_4px_0_rgba(0,0,0,0.5)]">
+        <nav id="slop-start-menu" aria-label="Slop OS Start" className="win-outset absolute bottom-full left-1 z-[1100] w-[min(19rem,calc(100vw-0.5rem))] p-1 flex max-h-[calc(100dvh-68px-env(safe-area-inset-bottom,0px))] shadow-[4px_4px_0_rgba(0,0,0,0.5)]">
           <div className="w-7 bg-gradient-to-t from-[#000080] to-[#1084d0] text-white font-bold flex items-end justify-center pb-2 shrink-0">
             <span className="text-[11px] tracking-widest [writing-mode:vertical-rl] rotate-180">
               SLOP OS 98
@@ -93,41 +93,41 @@ export function Taskbar({
               <button
                 key={w.id}
                 onClick={() => onOpenWin(w.id)}
-                className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-11 px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
+                className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-[44px] px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
               >
                 <RetroIcon name={w.id} size={14} />
-                <span className="font-bold flex-1 min-w-0 break-words">{s.windows[w.id].title}</span>
+                <span className="font-bold flex-1 min-w-0 break-words">{s.windows[w.id].title.replaceAll('_', '_\u200B')}</span>
                 {w.badge && <span className="bg-red-600 text-white px-1 text-[9px] font-bold">{w.badge}</span>}
               </button>
             ))}
             <hr className="border-t border-[#808080] border-b border-white my-1" />
             <button
               onClick={onOpenSubway}
-              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-11 px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
+              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-[44px] px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
             >
               <RetroIcon name="bolt" size={14} /> Subway Focus (+50%)
             </button>
             <button
               onClick={onCascade}
-              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-11 px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
+              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-[44px] px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
             >
               <RetroIcon name="box" size={14} /> Tidy / Cascade Windows
             </button>
             <button
               onClick={onOpenAchievements}
-              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-11 px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
+              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-[44px] px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
             >
               <RetroIcon name="diamond" size={14} /> Achievements ({s.meta.achievements.length})
             </button>
             <button
               onClick={onStartNew}
-              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-11 px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
+              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-[44px] px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
             >
               <RetroIcon name="briefcase" size={14} /> New Run / Class
             </button>
             <button
               onClick={onOpenSettings}
-              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-11 px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
+              className="flex items-center gap-2 w-full min-h-8 max-[899px]:min-h-[44px] px-2 py-1 text-left text-[12px] hover:bg-[#000080] hover:text-white focus-visible:bg-[#000080] focus-visible:text-white bg-transparent border-0 cursor-pointer"
             >
               <RetroIcon name="upgrades" size={14} /> Settings & Save
             </button>
@@ -142,7 +142,7 @@ export function Taskbar({
           aria-controls="slop-start-menu"
           aria-expanded={s.startMenuOpen}
           onClick={onToggleStart}
-          className={`win-btn h-[28px] max-[899px]:h-11 px-2 flex items-center gap-1 text-[11px] shrink-0 ${s.startMenuOpen ? 'brightness-90' : ''}`}
+          className={`win-btn h-[28px] max-[899px]:h-[44px] px-2 flex items-center gap-1 text-[11px] shrink-0 ${s.startMenuOpen ? 'brightness-90' : ''}`}
         >
           <RetroIcon name="slop" size={15} />
           <span className="font-black tracking-wide">SLOP</span>
@@ -158,7 +158,7 @@ export function Taskbar({
                 key={w.id}
                 onClick={() => onOpenWin(w.id)}
                 aria-pressed={active}
-                className={`win-btn h-[28px] max-[899px]:h-11 max-[899px]:flex-1 max-[899px]:justify-center px-1.5 flex items-center gap-1 text-[10px] shrink-0 ${
+                className={`win-btn h-[28px] max-[899px]:h-[44px] max-[899px]:flex-1 max-[899px]:justify-center px-1.5 flex items-center gap-1 text-[10px] shrink-0 ${
                   active ? 'bg-[#dfdfdf] ring-2 ring-[#000080]' : ''
                 }`}
               >

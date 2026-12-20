@@ -29,3 +29,11 @@ npm run dev
 npm run build         # Standard Vite bundle -> dist/
 npm run build:single  # Standalone portable HTML -> dist-single/index.html
 ```
+
+
+### Browser regressions
+
+Install the test browsers with `npx playwright install chromium webkit`. Start a local copy with
+`npm run dev -- --host 127.0.0.1 --port 9084`, then run `npm run test:browser`.
+Override the target with `SLOP_URL`, or set `SLOP_SCREENSHOTS` to record screenshots.
+Tests use disposable browsers and do not touch your own saves.

@@ -9,7 +9,8 @@
     "build:single": "tsc --noEmit && SINGLE_FILE=1 vite build",
     "preview": "vite preview",
     "test": "esbuild scripts/testSuite.ts --bundle --platform=node --outfile=/tmp/testSuite.cjs && node /tmp/testSuite.cjs",
-    "sim": "esbuild scripts/simBalance.ts --bundle --platform=node --outfile=/tmp/simBalance.cjs && node /tmp/simBalance.cjs"
+    "sim": "esbuild scripts/simBalance.ts --bundle --platform=node --outfile=/tmp/simBalance.cjs && node /tmp/simBalance.cjs",
+    "test:browser": "node scripts/testBrowser.cjs"
   },
   "dependencies": {
     "react": "^19.0.0",
@@ -21,6 +22,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "playwright": "1.65.1",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.2",
     "vite": "^6.2.0",
