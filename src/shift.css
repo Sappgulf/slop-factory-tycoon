@@ -1,0 +1,35 @@
+.shift-desk{min-height:0;flex:1;display:flex;flex-direction:column;background:#d8d8cc;color:#172d39;font:12px/1.35 ui-monospace,Menlo,monospace}
+.shift-desk nav{display:flex;border-bottom:2px solid #173d45;background:#d8d8cc;flex:none}
+.shift-desk nav button{min-width:0;flex:1;padding:6px 2px;color:#213942;font-size:11px;font-weight:bold}
+.shift-desk nav button[aria-pressed=true]{background:#173d45;color:#fff8dc}
+.shift-desk em{display:inline-block;margin-left:3px;padding:0 3px;background:#f1bd64;color:#2e2319;font:700 10px/14px monospace}
+.shift-body{overflow:auto;min-height:0;flex:1}
+.shift-status,.shift-actions{display:flex;gap:4px;align-items:center;justify-content:space-between;padding:4px 6px;font-size:9px}
+.shift-status{background:#142c34;color:#daeee1;letter-spacing:.045em}.shift-status b{color:#f4cc78}
+.shift-diagram{display:block;width:100%;max-height:205px;background:#172b32}
+.shift-focus{border:0;margin:4px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.shift-focus legend{font-size:10px;font-weight:700;padding:1px}
+.shift-focus button,.shift-actions button{background:#f3eee0;border:1px solid #627b7e;border-bottom-width:2px;font-weight:700;font-size:10px;min-height:31px;padding:3px}
+.shift-focus small{display:block;font:9px monospace;color:inherit}
+.shift-focus button[aria-pressed=true],.shift-actions button[aria-pressed=true]{background:#1c515a;color:white}
+.shift-note,.shift-paper p{font:11px/1.45 system-ui,sans-serif;margin:2px 0 6px}.shift-note{padding:0 6px}
+.shift-paper{margin:5px;padding:8px;background:#fbf5df;border:1px solid #a9aa93;color:#213843;font:11px/1.4 system-ui,sans-serif}
+.shift-paper header>*{display:block}.shift-paper header{border-bottom:2px solid #25505a;padding-bottom:4px;margin-bottom:6px}
+.shift-paper small{font:bold 9px/1.6 ui-monospace,monospace;color:#405c63;letter-spacing:.09em}
+.shift-paper strong{font:700 16px/1.1 Georgia,serif}.shift-options{display:grid;gap:4px}
+.shift-options button,.shift-slip{display:block;padding:6px;border:1px solid #b4b0a0;background:#fffdf1;text-align:left}
+.shift-options button:hover:enabled,.shift-options button:focus-visible{border-color:#0f5052;background:#e9f2d9}
+.shift-options span,.shift-slip>*{display:block}.shift-options span,.shift-tally{font-size:10px}
+.shift-slip{margin:4px 0}.shift-slip .win-btn,.shift-confirm button{padding:6px 8px;font-size:11px}
+.shift-tally{font-family:monospace;margin:3px 0}.shift-slip progress{height:6px;width:100%;accent-color:#397666}
+.shift-confirm{display:flex;gap:4px}.shift-link{color:#184a66;text-decoration:underline;display:block;padding:4px}.shift-paper details{margin-top:6px}
+@media(pointer:coarse){.shift-desk nav button,.shift-focus button,.shift-actions button,.shift-options button,.shift-slip .win-btn,.shift-confirm button{min-height:42px}}
+/* The original 344 × 210 camera stays useful without dragging a resize handle. */
+.shift-desk{container:shift-desk / size}
+@container shift-desk (max-height:220px){
+  .shift-diagram{height:54px}
+  .shift-focus{margin:1px 4px}
+  .shift-focus button,.shift-actions button{min-height:24px;padding:2px}
+  .shift-status,.shift-actions{padding:2px 5px}
+  .shift-note{margin:0;padding:2px 5px}
+}

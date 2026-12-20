@@ -1,3 +1,4 @@
+import { type Directive, issueDirective } from './strategy';
 import { create } from 'zustand';
 import { setMuted } from './audio';
 import {
@@ -18,6 +19,7 @@ import {
   hydrateState,
   openWindow,
   pickRelic,
+  recomputeDerived,
   piratePro,
   placeNothingBet,
   postInteraction,
@@ -45,6 +47,7 @@ type Store = {
   s: GameState;
   tick: number;
   act: {
+    direct: (cmd: Directive) => void;
     clickPost: () => { gained: number; isCrit: boolean; emDashes: number };
     setMode: (mode: GameState['contentMode']) => void;
     setBuyMode: (m: 1 | 10 | 'max') => void;
@@ -95,6 +98,7 @@ type Store = {
 function snapshot(s: GameState): GameState {
   return {
     ...s,
+    strategy: {...s.strategy,queue:[...s.strategy.queue],humanCargo:[...s.strategy.humanCargo],machineCargo:[...s.strategy.machineCargo],choices:{...s.strategy.choices}},
     windows: { ...s.windows },
     feed: s.feed.slice(),
     dms: s.dms.slice(),
@@ -121,6 +125,9 @@ export const useGameStore = create<Store>((set) => {
     s: snapshot(liveState),
     tick: 0,
     act: {
+      direct: (cmd) => {
+        if(issueDirective(liveState,cmd)){ recomputeDerived(liveState); saveGame(liveState); flush(); }
+      },
       clickPost: () => {
         const res = clickGenerate(liveState);
         flush();

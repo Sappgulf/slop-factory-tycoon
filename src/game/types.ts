@@ -1,3 +1,4 @@
+import type { Strategy } from './strategy';
 export type FactionId = 'grindset' | 'doomer' | 'replyguy' | 'grifter' | 'pedant';
 
 export type WindowId =
@@ -307,6 +308,8 @@ export type GameState = {
   humansDrowned: number;
   dogmaTone: keyof FlavorMix | null;
   dogmaTimer: number;
+
+  strategy: Strategy;
 
   // Owned Stuff
   generators: Record<string, number>;

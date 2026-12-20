@@ -1,3 +1,4 @@
+import { routeProgress } from '../../game/strategy';
 import { CAP_PERKS } from '../../game/data/capTable';
 import { calcExitEquity } from '../../game/engine';
 import { GameState } from '../../game/types';
@@ -13,7 +14,7 @@ export function CapTableWin({
   onExit: () => void;
   onNewRun: () => void;
 }) {
-  const canExit = s.dir >= 45 || s.era >= 4;
+  const canExit = routeProgress(s,'vc_exit').ready;
   const previewEq = calcExitEquity(s);
 
   const branches: { id: 'infra' | 'dark' | 'collapse' | 'house'; label: string }[] = [
@@ -40,7 +41,7 @@ export function CapTableWin({
             disabled={!canExit}
             onClick={onExit}
             className="win-btn win-btn-gold px-2 py-1 text-[9px]"
-            title="Available starting Era 4 (45% Dead Internet)"
+            title="From Era 4, after earning $25,000 in gross revenue and securing a sponsor or monetized site."
           >
             VC EXIT (+{previewEq})
           </button>
@@ -49,7 +50,7 @@ export function CapTableWin({
 
       {!canExit && (
         <div className="text-[9px] text-[#444] px-1">
-          Reach <b>Era 4 (45% Dead Internet)</b> to trigger a VC Exit and bank Exit Equity!
+          Reach <b>Era 4</b> and collect <b>$25,000 in gross revenue</b> plus a signed sponsor or monetized site to cash out. Booked so far: ${Math.floor(s.strategy.receipts).toLocaleString()}.
         </div>
       )}
 

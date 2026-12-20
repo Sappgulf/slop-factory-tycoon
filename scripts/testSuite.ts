@@ -1,3 +1,4 @@
+import './strategySuite';
 import assert from 'node:assert/strict';
 import {
   acquirePlatform,
@@ -204,6 +205,9 @@ runTest('Pipeline, Prestige VC Exit, Cap Table & Save Round-Trip', () => {
 
   s.dir = 99;
   s.totalSlop = 5000000;
+  s.era = 7;
+  s.strategy.receipts = 25000;
+  s.strategy.sponsored = true;
   const eq = calcExitEquity(s);
   assert.ok(eq >= 4);
   triggerEnding(s, 'vc_exit');
@@ -235,7 +239,11 @@ runTest('Unbooted saves restore the picker; posting cannot advance an unbooted r
 runTest('An ending finalizes once and never farms its closed factory offline', () => {
   const s = createInitialState(undefined, { seed: 'END', skipClassPick: true });
   s.generators.intern = 10;
+  s.era = 4;
+  s.strategy.receipts = 25_000;
+  s.strategy.sponsored = true;
   triggerEnding(s, 'vc_exit');
+  assert.equal(s.ending, 'vc_exit');
   const result = [s.meta.exitEquity, s.meta.totalExits, s.totalSlop];
   triggerEnding(s, 'vc_exit');
   const restored = hydrateState({ ...s, lastSavedAt: Date.now() - 3_600_000 });

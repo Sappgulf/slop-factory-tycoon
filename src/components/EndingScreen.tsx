@@ -56,7 +56,7 @@ export function EndingScreen({
           BECOME_THE_ALGORITHM.EXE
         </div>
         <div className="max-w-md text-[13px] leading-relaxed">
-          You hit 0% Coherence, won the impossible SOMETHING bet, and inverted the mirror.
+          Your factory shipped its own instructions. There’s no operator left on the schedule.
           <br />
           Somewhere, in another browser tab, a player just clicked <b>GENERATE SLOP</b>.
           <br />

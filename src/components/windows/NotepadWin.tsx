@@ -1,3 +1,5 @@
+import { ShiftMemos, RouteLedger } from '../ShiftDesk';
+import { MEMOS } from '../../game/strategy';
 import React from 'react';
 import { RELICS } from '../../game/data/classes';
 import { ERAS } from '../../game/data/eras';
@@ -43,7 +45,7 @@ export function NotepadWin({
     { id: 'breaking', label: 'BREAKING', hint: '0.00%' },
   ];
 
-  const canBecomeBot = s.era >= 7 && s.coherence <= 10 && (s.somethingWon || s.nothingWins >= 12);
+  const pending=MEMOS.filter((_,i)=>i<=s.era&&!s.strategy.choices[i]).length;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-1.5 p-1.5 win-scroll">
@@ -90,6 +92,7 @@ export function NotepadWin({
         </div>
       </button>
 
+      <details className="win-inset bg-[#fcf4db] p-1.5 text-[11px]"><summary className="cursor-pointer font-bold">{pending ? 'Shift memo · '+pending+' unsigned' : 'Shift memo · signed'}</summary><ShiftMemos s={s}/></details>
       {/* Content Mode Selector */}
       <div className="grid grid-cols-4 gap-1">
         {modes.map((m) => (
@@ -182,30 +185,7 @@ export function NotepadWin({
         </div>
       )}
 
-      {/* Finale Choice in Era 7 */}
-      {s.era >= 7 && (
-        <div className="win-inset bg-black text-[#4ade80] p-1.5 flex flex-col gap-1">
-          <div className="text-[10px] font-black text-center text-[#f87171]">
-            ★ DEAD INTERNET SINGULARITY REACHED ★
-          </div>
-          <div className="grid grid-cols-2 gap-1">
-            <button onClick={() => onTriggerEnding('vc_exit')} className="win-btn win-btn-gold py-1.5 text-[10px]">
-              VC EXIT
-            </button>
-            <button onClick={() => onTriggerEnding('unplug')} className="win-btn win-btn-danger py-1.5 text-[10px]">
-              UNPLUG SERVER
-            </button>
-          </div>
-          {canBecomeBot && (
-            <button
-              onClick={() => onTriggerEnding('become_bot')}
-              className="win-btn bg-[#7e22ce] text-white py-1 text-[10px]"
-            >
-              ★ BECOME THE ALGORITHM
-            </button>
-          )}
-        </div>
-      )}
+      <details className="win-inset bg-[#fcf4db] p-1.5 text-[11px]"><summary className="cursor-pointer font-bold">Exit plans · three futures</summary><RouteLedger s={s} onEnd={onTriggerEnding}/></details>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { MarketDesk } from '../ShiftDesk';
 import { FACTIONS } from '../../game/data/factions';
 import { GameState } from '../../game/types';
 import { RetroIcon } from '../RetroIcons';
@@ -11,6 +12,7 @@ export function TaskMgrWin({ s }: { s: GameState }) {
         <span>FLOPs: <b>{s.computeUsed}/{s.computeCap}</b></span>
       </div>
 
+      <MarketDesk s={s}/>
       {s.activeFeud && (
         <div className="bg-[#fef08a] border-2 border-[#dc2626] p-1.5 text-[10px] font-bold">
           ⚔️ FEUD ACTIVE: {s.activeFeud.a.toUpperCase()} vs {s.activeFeud.b.toUpperCase()} ({Math.ceil(s.activeFeud.timer)}s)

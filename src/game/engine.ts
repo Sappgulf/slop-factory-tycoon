@@ -1,3 +1,4 @@
+import { addBatch, freshStrategy, readStrategy, stepFloor, procurement, routeProgress, strategyFactors } from './strategy';
 import { sfxBuy, sfxClick, sfxCrit, sfxEraUp, sfxError, sfxFlatline, sfxNotify, sfxShutdown, sfxSiren, sfxStartup, setMuted } from './audio';
 import { CAP_PERKS } from './data/capTable';
 import { CLASSES, RELICS, TIMELINES } from './data/classes';
@@ -113,6 +114,7 @@ export function createInitialState(
     dogmaTone: null,
     dogmaTimer: 0,
 
+    strategy: freshStrategy(),
     generators: {
       ...(classId === 'prophet' || hasPerk('infra_boot') ? { intern: 1 } : {}),
     },
@@ -210,6 +212,7 @@ export function hydrateState(saved: Partial<GameState>): GameState {
     ...saved,
     meta: { ...defaultMeta(), ...(saved.meta || {}) },
     windows: { ...createInitialWindows(), ...(saved.windows || {}) },
+    strategy: readStrategy(saved.strategy),
     mix: { ...base.mix, ...(saved.mix || {}) },
     amps: { ...base.amps, ...(saved.amps || {}) },
     generators: { ...(saved.generators || {}) },
@@ -249,6 +252,7 @@ export function hydrateState(saved: Partial<GameState>): GameState {
     merged.slop += earnedSlop;
     merged.totalSlop += earnedSlop;
     merged.mrr += earnedMrr;
+    merged.strategy.receipts += earnedMrr;
     merged.awayMessage = `You were gone for ${Math.floor(awaySec / 60)}m ${Math.floor(awaySec % 60)}s. Your bots argued about cereal and farmed ${Math.floor(earnedSlop)} Slop.`;
     setSloppy(merged, 'smug', merged.awayMessage);
     recomputeDerived(merged);
@@ -290,7 +294,12 @@ export function setSloppy(state: GameState, mood: SloppyMood, line: string, dura
 }
 
 export function getGenCostMult(state: GameState, isComputeInfra = false): number {
-  let mult = 1;
+  const policy = strategyFactors(state);
+  let mult = isComputeInfra ? policy.infra : policy.bots;
+  for (const id of state.relics) {
+    const relic = RELICS.find(r=>r.id===id);
+    if (relic) mult *= procurement(relic.rarity, isComputeInfra);
+  }
   if (hasPerk(state, 'infra_gpu')) mult *= 0.82;
   if (isComputeInfra) {
     if (state.classId === 'wrapper') mult *= 1.25;
@@ -318,7 +327,8 @@ export function computeDirFromWeight(state: GameState): number {
   return Math.min(99.99, Math.max(0, base + bonus));
 }
 
-export function recomputeDerived(state: GameState) {
+export function recomputeDerived(state: GameState, projection = false) {
+  const policy = strategyFactors(state);
   const tl = getTimeline(state);
   const equityMult = 1 + state.meta.exitEquity * 0.25;
 
@@ -367,6 +377,7 @@ export function recomputeDerived(state: GameState) {
   if (hasRelic(state, 'ghost_kitchen')) {
     computeUsed = Math.round(computeUsed * 0.75);
   }
+  computeCap += policy.cap;
   state.computeCap = computeCap;
   state.computeUsed = computeUsed;
   state.throttled = computeUsed > computeCap;
@@ -451,7 +462,7 @@ export function recomputeDerived(state: GameState) {
   if (state.upgrades.dadaist_slop && state.coherence < flipThreshold) {
     const depth = (flipThreshold - state.coherence) / flipThreshold;
     brainrotMult = 2.5 + depth * 7.5 + (hasRelic(state, 'ouroboros') ? 1.2 : 0);
-    unlockAchievement(state, 'dada_flip');
+    if (!projection) unlockAchievement(state, 'dada_flip');
   } else if (state.coherence < 70) {
     brainrotMult = Math.max(0.55, 0.55 + ((state.coherence - 30) / 40) * 0.45);
   }
@@ -537,6 +548,9 @@ export function recomputeDerived(state: GameState) {
     heatPerSec += 0.35;
   }
 
+  slopMult *= policy.output;
+  mrrMult *= policy.revenue;
+  heatPerSec += policy.heat;
   state.slopPerSec = Math.max(0, rawSlop * slopMult * brainrotMult);
   state.mrrPerSec = Math.max(0, (rawMrr + mrrBonus) * mrrMult * (state.outlet === 'adsense' ? brainrotMult : Math.max(1, brainrotMult * 0.6)));
   state.heatPerSec = heatPerSec;
@@ -554,8 +568,9 @@ export function recomputeDerived(state: GameState) {
   if (state.upgrades.reality_distort) clickBase *= 3;
   if (state.panicTimer > 0) clickBase *= 2;
   if (state.contentMode === 'rage' && hasRelic(state, 'tearjerker')) clickBase *= 0.85;
-  state.slopPerClick = Math.max(1, clickBase * state.combo * equityMult * (brainrotMult > 1 ? Math.min(4, brainrotMult) : 1));
+  state.slopPerClick = Math.max(1, clickBase * policy.click * state.combo * equityMult * (brainrotMult > 1 ? Math.min(4, brainrotMult) : 1));
 
+  if (projection) return;
   if (state.totalSlop >= 1000000) unlockAchievement(state, 'slop_1m');
 
   // Era check (wait until user has made at least 1 action or bought something before leaving Era 0)
@@ -632,6 +647,18 @@ export function queueRelicDraft(state: GameState) {
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   state.relicDraftQueue.push(shuffled.slice(0, 3).map((r) => r.id));
+}
+
+export function projectRelic(state: GameState, id: string) {
+  const draft: GameState = {...state, relics: [...state.relics, id], factionShares: {...state.factionShares}};
+  recomputeDerived(draft, true);
+  return {
+    output: draft.slopPerSec-state.slopPerSec, revenue: draft.mrrPerSec-state.mrrPerSec,
+    heat: draft.heatPerSec-state.heatPerSec, room: (draft.computeCap-draft.computeUsed)-(state.computeCap-state.computeUsed),
+    click: draft.slopPerClick-state.slopPerClick,
+    bots: getGenCostMult(draft,false)/getGenCostMult(state,false),
+    hardware: getGenCostMult(draft,true)/getGenCostMult(state,true)
+  };
 }
 
 export function pickRelic(state: GameState, relicId: string) {
@@ -739,6 +766,8 @@ export function stepSimulation(state: GameState, rawDt: number) {
   state.totalSlop += earnedSlop;
   state.meta.lifetimeSlop += earnedSlop;
   state.mrr += earnedMrr;
+  state.strategy.receipts += earnedMrr;
+  stepFloor(state, dt);
   state.cred = Math.max(0, state.cred + state.credPerSec * dt);
   state.coherence = Math.max(0, Math.min(100, state.coherence - state.coherenceDrainPerSec * dt));
 
@@ -877,10 +906,13 @@ export function clickGenerate(state: GameState): { gained: number; isCrit: boole
   state.slop += gained;
   state.totalSlop += gained;
   state.meta.lifetimeSlop += gained;
-  state.mrr +=
+  const sale =
     Math.max(0.15, (gained * 0.06) * (state.upgrades.stripe_ping ? 1.5 : 1)) +
     (hasRelic(state, 'dead_pixel_tax') ? 12 * (1 + state.era * 0.5) : 0);
 
+  state.mrr += sale;
+  state.strategy.receipts += sale;
+  addBatch(state,1);
   if (state.clicks >= 100) unlockAchievement(state, 'clicks_100');
 
   if (state.contentMode === 'rage' && state.era >= 3) state.heat = Math.min(100, state.heat + 1.2);
@@ -1282,6 +1314,7 @@ export function postInteraction(state: GameState, postId: string, action: 'ampli
     startRatioGame(state, post.handle, post.text);
   } else if (action === 'fact' && !post.isFactChecked) {
     post.isFactChecked = true;
+    state.strategy.readers += 3 * strategyFactors(state).readers;
     state.cred += 8;
     state.heat = Math.max(0, state.heat - 4);
     sfxBuy();
@@ -1319,7 +1352,7 @@ export function calcExitEquity(state: GameState): number {
 }
 
 export function triggerEnding(state: GameState, kind: EndingType) {
-  if (state.ending || state.needsClassPick) return;
+  if (state.ending || state.needsClassPick || !routeProgress(state, kind).ready) return;
   state.ending = kind;
   if (!state.meta.endingsSeen.includes(kind)) {
     state.meta.endingsSeen.push(kind);

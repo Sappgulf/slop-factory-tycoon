@@ -1,3 +1,5 @@
+import { projectRelic } from '../game/engine';
+import { fmt } from '../game/format';
 import { RELICS } from '../game/data/classes';
 import { GameState } from '../game/types';
 import { RetroIcon } from './RetroIcons';
@@ -9,12 +11,13 @@ export function RelicDraftModal({
   s: GameState;
   onPick: (id: string) => void;
 }) {
+  const delta=(n:number)=>n===0?'±0':(n>0?'+':'−')+(Math.abs(n)<1?Math.abs(n).toFixed(2):fmt(Math.abs(n)));
   const draft = s.relicDraftQueue[0];
   if (!draft || draft.length === 0) return null;
 
   return (
     <div className="fixed inset-0 bg-black/70 z-[2000] flex items-center justify-center p-3">
-      <div className="win-outset max-w-[740px] w-full p-1 shadow-[8px_8px_0_#000]">
+      <div className="win-outset max-h-full overflow-y-auto max-w-[740px] w-full p-1 shadow-[8px_8px_0_#000]">
         <div className="win-titlebar">
           <span>PIVOT_MEMO_INSTALL_DISK_1_OF_3.EXE</span>
           <span className="text-[10px]">PICK 1 RELIC</span>
@@ -33,6 +36,7 @@ export function RelicDraftModal({
             {draft.map((id) => {
               const r = RELICS.find((x) => x.id === id);
               if (!r) return null;
+              const p=projectRelic(s,id);
               const foilClass =
                 r.rarity === 'gold' ? 'foil-gold' : r.rarity === 'crimson' ? 'foil-crimson' : 'foil-cyan';
               return (
@@ -49,6 +53,13 @@ export function RelicDraftModal({
                       {r.name}
                     </div>
                     <div className="text-[11px] font-bold text-[#4ade80] leading-snug">{r.effect}</div>
+                    <div className="w-full text-left text-[10px] leading-relaxed text-slate-200 bg-slate-800 px-2 py-1">
+                      <b className="text-cyan-200">If installed now</b><br/>
+                      Slop/s {delta(p.output)} · $/s {delta(p.revenue)}<br/>
+                      Heat/s {delta(p.heat)} · Free compute {delta(p.room)}<br/>
+                      Post {delta(p.click)}<br/>
+                      Next buys: bots {delta(Math.round((p.bots-1)*100))}%, hardware {delta(Math.round((p.hardware-1)*100))}%
+                    </div>
                     <div className="text-[10px] text-[#fca5a5] border-t border-white/15 pt-1.5 w-full mt-auto">
                       ⚠ {r.tradeoff}
                     </div>
