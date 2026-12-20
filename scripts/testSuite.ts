@@ -312,3 +312,5 @@ runTest('Posting credits Slop but never claims a full intake accepted cargo', ()
   s.strategy.queue[0] = 0;
   assert.equal(clickGenerate(s).freightQueued,1);
 });
+
+import './rivalScoopSuite';

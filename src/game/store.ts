@@ -1,3 +1,4 @@
+import { resolveScoop, type ScoopMove } from './rivalScoops';
 import { postMeme, type MemeKind } from './memes';
 import { issueOperations, readOperations, type OpCommand } from './operations';
 import { type Directive, issueDirective } from './strategy';
@@ -53,6 +54,7 @@ type Store = {
   s: GameState;
   tick: number;
   act: {
+    scoop: (id:string,move:ScoopMove)=>boolean;
     remix: (id: string, kind: MemeKind, caption: 0 | 1) => boolean;
     operate: (cmd: OpCommand) => void;
     direct: (cmd: Directive) => void;
@@ -140,6 +142,13 @@ export const useGameStore = create<Store>((set) => {
     s: snapshot(liveState),
     tick: 0,
     act: {
+      scoop: (id,move) => {
+        if(!resolveScoop(liveState,id,move))return false;
+        recomputeDerived(liveState);
+        saveGame(liveState);
+        flush();
+        return true;
+      },
       remix: (id, kind, caption) => {
         if (!postMeme(liveState,id,kind,caption)) return false;
         recomputeDerived(liveState);

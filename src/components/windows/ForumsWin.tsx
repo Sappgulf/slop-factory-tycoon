@@ -1,3 +1,4 @@
+import { RivalWire } from '../RivalWire';
 import { useEffect, useRef, useState } from 'react';
 import { MemeArchive, MemeCard, MemeDesk, WireBanner } from '../MemeDesk';
 import '../../memes.css';
@@ -117,6 +118,7 @@ export function ForumsWin({
       {/* Feed List */}
       <div ref={list} key="feed" className="meme-feed flex-1 min-h-0 win-inset p-1.5 win-scroll flex flex-col gap-1.5">
         <WireBanner s={s}/>
+        <RivalWire s={s} onFiled={id=>{setNotice('Filed on the wire.');setSourceJump(id)}}/>
         {s.feed.map((post) => {
           const step=eggTapeStep(post), egg=isActiveEggPost(s,post), tape=eggChoiceLabel(post,step===null?undefined:sequence[step]);
           return (
